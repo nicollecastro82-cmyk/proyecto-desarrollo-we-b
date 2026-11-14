@@ -2,9 +2,10 @@ from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, jsonify, request
 
-from api_utils import ApiError, bool_value, json_body, positive_int, text_value
+from api_utils import ApiError, bool_value, json_body, positive_int, query_bool, text_value
 from catalogo_dao import CatalogoDAO
 from producto import Producto
+from security import current_role
 
 
 productos_bp = Blueprint("productos", __name__)
@@ -19,6 +20,7 @@ def producto_a_dict(producto):
         "precio": str(producto.precio),
         "activo": producto.activo,
         "disponible": producto.disponible,
+        "id_categoria": producto.id_categoria,
         "categoria": {
             "id_categoria": producto.categoria.id_categoria,
             "nombre": producto.categoria.nombre,
@@ -106,6 +108,7 @@ def crear_producto():
 @productos_bp.get("/productos")
 def listar_productos():
     buscar = request.args.get("buscar", "").strip()
+    include_inactive = query_bool("incluir_inactivos", False)
     raw_category_id = request.args.get("id_categoria")
     category_id = None
     if raw_category_id is not None:
@@ -119,7 +122,15 @@ def listar_productos():
             ) from error
         positive_int(category_id, "id_categoria")
 
-    if buscar:
+    if include_inactive:
+        if current_role() != "ADMINISTRADOR":
+            raise ApiError(
+                "Solo un administrador puede consultar productos inactivos.",
+                403,
+                "AUTHORIZATION_REQUIRED",
+            )
+        productos = dao.listar_productos_administracion(category_id, buscar)
+    elif buscar:
         if len(buscar) > 120:
             raise ApiError(
                 "El parámetro buscar no puede superar 120 caracteres.",

@@ -1,6 +1,8 @@
 $kind: http-request
 url: "{{baseUrl}}/api/pagos/{{paymentId}}"
 method: DELETE
+headers:
+  X-CSRF-Token: '{{csrfToken}}'
 scripts:
   - type: afterResponse
     code: pm.test('Estado 409', () => pm.response.to.have.status(409));

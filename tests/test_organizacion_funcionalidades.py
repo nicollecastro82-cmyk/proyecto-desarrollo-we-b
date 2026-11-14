@@ -59,6 +59,12 @@ class OrganizacionFuncionalidadesTestCase(unittest.TestCase):
             self.assertTrue(item["request"]["url"].startswith("{{baseUrl}}"))
             test_events = [event for event in item.get("event", []) if event["listen"] == "test"]
             self.assertTrue(test_events, item["name"])
+            if item["request"]["method"] in {"POST", "PUT", "PATCH", "DELETE"}:
+                header_names = {
+                    header["key"].lower()
+                    for header in item["request"].get("header", [])
+                }
+                self.assertIn("x-csrf-token", header_names, item["name"])
 
     def test_workspace_yaml_coincide_con_la_coleccion_y_el_ambiente_json(self):
         expected_folders = [functionality_label(number) for number in range(1, 16)]

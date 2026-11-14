@@ -2,6 +2,12 @@ name: PoliRestaurante local
 values:
   - key: baseUrl
     value: 'http://127.0.0.1:5000'
+  - key: demoAdminLogin
+    value: demo_admin
+  - key: demoPassword
+    value: ''
+  - key: csrfToken
+    value: ''
   - key: demoCategoryEntradasId
     value: ''
   - key: demoCategoryPlatosId

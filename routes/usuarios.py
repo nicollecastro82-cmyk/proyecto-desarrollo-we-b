@@ -1,6 +1,7 @@
 import re
+import secrets
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, session
 from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -15,6 +16,7 @@ from api_utils import (
 )
 from extensions import db
 from models import TipoUsuario, Usuario
+from security import require_current_user
 
 
 usuarios_bp = Blueprint("usuarios", __name__, url_prefix="/api")
@@ -324,6 +326,7 @@ def deactivate_user(user_id):
 
 @usuarios_bp.post("/auth/login")
 def login():
+    session.clear()
     data = json_body({"usuario_login", "contrasena"}, {"usuario_login", "contrasena"})
     login_value = text_value(data["usuario_login"], "usuario_login", 80).lower()
     user = db.session.scalar(
@@ -333,4 +336,32 @@ def login():
         raise ApiError("Credenciales inválidas.", 401, "INVALID_CREDENTIALS")
     if not user.activo:
         raise ApiError("El usuario está inactivo.", 403, "USER_INACTIVE")
-    return jsonify({"mensaje": "Credenciales válidas.", "datos": user.to_dict()})
+    session.clear()
+    session.permanent = True
+    session["user_id"] = user.id_usuario
+    session["csrf_token"] = secrets.token_urlsafe(32)
+    return jsonify(
+        {
+            "mensaje": "Sesión iniciada correctamente.",
+            "datos": user.to_dict(),
+            "csrf_token": session["csrf_token"],
+        }
+    )
+
+
+@usuarios_bp.get("/auth/session")
+def session_status():
+    user = require_current_user()
+    return jsonify(
+        {
+            "datos": user.to_dict(),
+            "csrf_token": session.get("csrf_token"),
+        }
+    )
+
+
+@usuarios_bp.post("/auth/logout")
+def logout():
+    require_current_user()
+    session.clear()
+    return jsonify({"mensaje": "Sesión cerrada correctamente."})

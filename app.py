@@ -1,9 +1,13 @@
 import os
+import secrets
+from datetime import timedelta
+from pathlib import Path
 
 import click
 import psycopg
 from dotenv import load_dotenv
-from flask import Flask, jsonify
+from flask import Flask, jsonify, send_from_directory
+from flask_cors import CORS
 from psycopg import sql
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
@@ -14,6 +18,7 @@ from api_utils import ApiError
 from extensions import db
 from models import TipoUsuario
 from routes import register_blueprints
+from security import init_security
 
 
 load_dotenv()
@@ -23,6 +28,7 @@ DEFAULT_ROLES = ("ADMINISTRADOR", "COCINA", "MESERO", "CLIENTE", "DOMICILIARIO")
 
 def create_app(test_config=None):
     app = Flask(__name__, static_folder=None)
+    testing_requested = bool(test_config and test_config.get("TESTING"))
     app.config.from_mapping(
         SQLALCHEMY_DATABASE_URI=os.getenv(
             "DATABASE_URL",
@@ -30,14 +36,53 @@ def create_app(test_config=None):
         ),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         JSON_SORT_KEYS=False,
+        SECRET_KEY=os.getenv("SECRET_KEY") or secrets.token_hex(32),
+        AUTH_REQUIRED=os.getenv("AUTH_REQUIRED", "true").strip().lower()
+        not in {"0", "false", "no"},
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=os.getenv("SESSION_COOKIE_SECURE", "false")
+        .strip()
+        .lower()
+        in {"1", "true", "yes", "si", "sí"},
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
     )
     if test_config:
         app.config.update(test_config)
+    if testing_requested and "AUTH_REQUIRED" not in test_config:
+        app.config["AUTH_REQUIRED"] = False
 
     db.init_app(app)
     register_blueprints(app)
+    init_security(app)
     register_error_handlers(app)
     register_commands(app)
+
+    allowed_origins = [
+        value.strip()
+        for value in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",")
+        if value.strip()
+    ]
+    if allowed_origins:
+        CORS(
+            app,
+            resources={
+                r"/api/*": {"origins": allowed_origins},
+                r"/productos*": {"origins": allowed_origins},
+                r"/mesas*": {"origins": allowed_origins},
+            },
+            supports_credentials=True,
+        )
+
+    frontend_dir = Path(app.root_path) / "frontend"
+
+    @app.get("/")
+    def frontend_index():
+        return send_from_directory(frontend_dir, "index.html")
+
+    @app.get("/frontend/<path:filename>")
+    def frontend_asset(filename):
+        return send_from_directory(frontend_dir, filename)
 
     @app.get("/api/salud")
     def health():

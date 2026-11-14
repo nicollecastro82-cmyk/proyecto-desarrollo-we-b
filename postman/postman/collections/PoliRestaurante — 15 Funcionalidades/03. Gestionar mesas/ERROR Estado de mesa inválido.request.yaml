@@ -2,6 +2,7 @@ $kind: http-request
 url: "{{baseUrl}}/mesas/{{mesaCrudId}}/estado"
 method: PATCH
 headers:
+  X-CSRF-Token: '{{csrfToken}}'
   Content-Type: application/json
 body:
   type: text

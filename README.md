@@ -1,19 +1,21 @@
-# PoliRestaurante - backend integrado
+# PoliRestaurante - aplicación integrada
 
-API universitaria para la gestión de un restaurante. El proyecto usa una sola
-aplicación Flask, SQLAlchemy ORM y PostgreSQL; también incluye una consola
-independiente con el driver `psycopg`.
+Aplicación universitaria para la gestión de un restaurante. El proyecto usa una
+sola aplicación Flask para la interfaz web y los servicios REST, SQLAlchemy ORM y
+PostgreSQL; también incluye una consola independiente con el driver `psycopg`.
 
 ## Tecnologías
 
 - Python 3.14.3
 - pip 26.2.1
 - Flask 3.1.3
+- Flask-Cors 6.0.5 (solo se activa para orígenes permitidos explícitamente)
 - Flask-SQLAlchemy 3.1.1
 - SQLAlchemy 2.1.1
 - psycopg y psycopg-binary 3.3.6
 - python-dotenv 1.2.3
 - PostgreSQL 18.4
+- HTML5, CSS3 y JavaScript ES Modules, sin framework de interfaz
 
 ## Responsabilidades conservadas
 
@@ -148,7 +150,9 @@ Desde la carpeta del proyecto ejecuta solamente:
 .\.venv\Scripts\python.exe -m flask --app app run --debug
 ```
 
-La API queda disponible en `http://127.0.0.1:5000`. Comprueba la conexión con:
+La aplicación web y la API quedan disponibles en `http://127.0.0.1:5000`.
+Abre esa dirección en el navegador para ver la introducción, iniciar sesión y
+entrar al panel correspondiente al rol. Comprueba la conexión con:
 
 ```text
 GET /api/salud
@@ -157,6 +161,24 @@ GET /api/salud
 `app.py` es el punto de entrada común. `main.py` y `api_mesas.py` conservan los
 blueprints originales de Productos y Mesas, pero no se ejecutan como aplicaciones
 separadas.
+
+## Interfaz web y seguridad
+
+El frontend está en `frontend/` y utiliza HTML semántico, CSS responsive y
+JavaScript ES Modules con separación Modelo-Vista-Controlador. Presenta las mismas
+15 funcionalidades de Driver, ORM y Postman, pero solo muestra a cada persona los
+módulos autorizados para su rol.
+
+Flask mantiene la sesión en una cookie `HttpOnly` y exige un token CSRF en POST,
+PUT, PATCH y DELETE. Los permisos y la propiedad de pedidos y entregas se validan
+en el servidor; ocultar un botón en la interfaz no se considera una autorización.
+Para despliegue configura una `SECRET_KEY` estable y secreta y, con HTTPS,
+`SESSION_COOKIE_SECURE=true`.
+
+El logo oficial está incluido como
+`frontend/assets/logo/polirestaurante-logo.png`. La interfaz conserva su proporción
+original y mantiene un rótulo tipográfico únicamente como respaldo si el recurso
+no pudiera cargarse.
 
 ## Consola Driver y consola ORM
 
@@ -203,6 +225,8 @@ GET/POST                 /api/usuarios
 GET/PUT/PATCH/DELETE     /api/usuarios/{id}
 PATCH                    /api/usuarios/{id}/estado
 POST                     /api/auth/login
+GET                      /api/auth/session
+POST                     /api/auth/logout
 
 GET/POST                 /api/horarios
 GET/PUT/PATCH/DELETE     /api/horarios/{id}
@@ -291,6 +315,12 @@ guardado. Los scripts generan nombres, mesas e identificadores dinámicos; no de
 escribir IDs manuales. La primera carpeta comprueba Flask/PostgreSQL y selecciona
 una categoría activa existente para Productos.
 
+Antes del Runner escribe localmente la contraseña de las cuentas de demostración
+en la variable de ambiente Postman `demoPassword`. Déjala vacía en los archivos
+del repositorio. La colección inicia una sesión administrativa, guarda el token
+CSRF y restablece esa sesión después de las pruebas de credenciales inválidas o de
+usuarios inactivos.
+
 Las colecciones originales se conservan como respaldo y por autoría:
 
 ```text
@@ -308,7 +338,7 @@ sido eliminadas ni sobrescritas.
 
 La colección principal ya está materializada en YAML dentro de
 `postman/postman/collections/PoliRestaurante — 15 Funcionalidades/`, con sus 15
-carpetas y 106 solicitudes. El ambiente YAML `PoliRestaurante local` también está
+carpetas y 109 solicitudes. El ambiente YAML `PoliRestaurante local` también está
 sincronizado con todas las variables dinámicas.
 
 Las consultas de Categorías, Productos, Mesas, Usuarios, Pedidos, Pagos y
@@ -379,17 +409,21 @@ $env:POLIRESTAURANTE_DEMO_PASSWORD = "LA_MISMA_CLAVE_USADA_EN_LA_CARGA"
 Remove-Item Env:\POLIRESTAURANTE_DEMO_PASSWORD
 ```
 
-Verificación realizada el 24 de octubre de 2026:
+Verificación final realizada el 14 de noviembre de 2026:
 
-- 45 de 45 pruebas unitarias y de integración aisladas aprobadas.
+- 51 de 51 pruebas Python unitarias y de integración aisladas aprobadas.
+- 4 de 4 pruebas del frontend JavaScript aprobadas y todos los módulos superaron
+  la comprobación de sintaxis de Node.js.
 - 11 de 11 tablas oficiales, claves foráneas y trigger de total verificados.
 - 15 de 15 funcionalidades Driver aprobadas con `psycopg`; la transacción se
   revirtió al terminar.
 - Flujo HTTP/ORM real de pedidos en salón y domicilio aprobado contra PostgreSQL;
   sus datos temporales fueron limpiados.
 - CRUD HTTP real de Productos aprobado con una categoría existente y activa.
-- Colección principal validada con 15 carpetas, 106 solicitudes, variables de
-  demostración dinámicas y 117 scripts JavaScript con sintaxis válida.
+- Colección principal validada con 15 carpetas, 109 solicitudes, 76 operaciones
+  protegidas con CSRF, variables dinámicas y 120 scripts Postman.
+- Interfaz revisada en vistas de escritorio y móvil mediante un perfil aislado de
+  Chrome: inicio, panel administrativo y Categorías cargaron datos reales.
 - La ejecución visual del Runner de Postman no se marca como aprobada: debe hacerse
   manualmente después de importar la colección en la aplicación.
 
@@ -397,6 +431,7 @@ Verificación realizada el 24 de octubre de 2026:
 
 ```text
 app.py                                  aplicación Flask común
+security.py                             sesión, CSRF, permisos y propiedad
 extensions.py                           instancia compartida de SQLAlchemy
 models.py                               modelos ORM compartidos y de Yina
 producto.py / main.py                   Producto y su blueprint
@@ -409,6 +444,7 @@ consola_orm.py / consola.py             consola ORM y selector
 functionalities.py                      nombres canónicos de las 15 funciones
 migrations/                             migraciones seguras e idempotentes
 postman/                                ambiente y colecciones
+frontend/                               interfaz MVC HTML/CSS/JS y pruebas
 scripts/generar_coleccion_postman.py    genera la colección principal
 scripts/cargar_datos_demo.py            carga ficticia, transaccional e idempotente
 tests/                                  pruebas unitarias y smoke PostgreSQL

@@ -2,6 +2,7 @@ $kind: http-request
 url: "{{baseUrl}}/api/tipos-usuario/{{roleId}}"
 method: PUT
 headers:
+  X-CSRF-Token: '{{csrfToken}}'
   Content-Type: application/json
 body:
   type: text

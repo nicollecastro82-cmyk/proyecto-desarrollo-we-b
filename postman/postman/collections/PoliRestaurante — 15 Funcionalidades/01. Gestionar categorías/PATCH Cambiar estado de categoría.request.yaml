@@ -2,6 +2,7 @@ $kind: http-request
 url: "{{baseUrl}}/api/categorias/{{categoryId}}/estado"
 method: PATCH
 headers:
+  X-CSRF-Token: '{{csrfToken}}'
   Content-Type: application/json
 body:
   type: text

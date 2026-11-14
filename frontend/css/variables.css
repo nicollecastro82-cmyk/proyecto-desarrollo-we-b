@@ -1,0 +1,57 @@
+:root {
+  --bg-primary: #0B0B0E;
+  --bg-deep: #09090C;
+  --bg-secondary: #17171C;
+  --bg-tertiary: #25252C;
+
+  --gold-classic: #D4AF37;
+  --gold-honey: #D8A64D;
+  --gold-dark: #A77922;
+  --gold-light: #F4C66A;
+  --gold-champagne: #F4D58D;
+
+  --gold-neon: #FFD700;
+  --gold-neon-bright: #FFE55C;
+
+  --silver: #C7C9D1;
+  --silver-light: #E6E7EB;
+  --silver-dark: #858994;
+
+  --neon-turquoise: #57F5D2;
+  --neon-amethyst: #B78CFF;
+  --neon-pink: #FF79C8;
+
+  --text-primary: #F8F4ED;
+  --text-secondary: #C7C9D1;
+
+  --success: #57F5D2;
+  --warning: #F4C66A;
+  --danger: #FF6E80;
+  --info: #7ABFFF;
+
+  --gradient-gold: linear-gradient(120deg, #A77922, #D4AF37, #F4D58D, #D8A64D);
+  --gradient-gold-neon: linear-gradient(120deg, #D4AF37, #FFD700, #FFE55C, #D8A64D);
+  --shadow-gold: 0 0 12px rgba(216, 166, 77, 0.25);
+  --shadow-gold-neon: 0 0 8px rgba(255, 215, 0, 0.50), 0 0 22px rgba(255, 215, 0, 0.25);
+
+  --font-display: "Cinzel", "Playfair Display", Georgia, serif;
+  --font-interface: Inter, Manrope, "Segoe UI", system-ui, sans-serif;
+  --space-1: .375rem;
+  --space-2: .625rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2rem;
+  --space-6: 3rem;
+  --radius-sm: .65rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --border-metal: 1px solid rgba(199, 201, 209, .18);
+  --border-gold: 1px solid rgba(216, 166, 77, .42);
+  --shadow-panel: 0 22px 60px rgba(0, 0, 0, .38);
+  --duration-fast: 180ms;
+  --duration-normal: 260ms;
+  --duration-slow: 1.6s;
+  --ease-premium: cubic-bezier(.22, 1, .36, 1);
+  --sidebar-width: 18rem;
+  --content-max: 112rem;
+}

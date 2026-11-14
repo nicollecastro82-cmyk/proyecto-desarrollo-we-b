@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseUrl}}/api/auth/login"
+method: POST
+headers:
+  X-CSRF-Token: '{{csrfToken}}'
+  Content-Type: application/json
+body:
+  type: text
+  content: '{"usuario_login":"{{demoAdminLogin}}","contrasena":"{{demoPassword}}"}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Estado 200', () => pm.response.to.have.status(200));
+      if(pm.response.code===200)pm.environment.set('csrfToken',pm.response.json().csrf_token);
+    language: text/javascript
+order: 5500

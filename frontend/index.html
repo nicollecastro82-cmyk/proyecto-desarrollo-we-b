@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="PoliRestaurante — Luxury Dining & Smart Management">
+  <title>PoliRestaurante</title>
+  <link rel="stylesheet" href="/frontend/css/variables.css?v=20261114.4">
+  <link rel="stylesheet" href="/frontend/css/global.css?v=20261114.4">
+  <link rel="stylesheet" href="/frontend/css/componentes.css?v=20261114.4">
+  <link rel="stylesheet" href="/frontend/css/formularios.css?v=20261114.4">
+  <link rel="stylesheet" href="/frontend/css/tablas.css?v=20261114.4">
+  <link rel="stylesheet" href="/frontend/css/espejo.css?v=20261114.4">
+  <link rel="stylesheet" href="/frontend/css/animaciones.css?v=20261114.4">
+</head>
+<body>
+  <a class="skip-link" href="#contenido-principal">Saltar al contenido</a>
+
+  <section id="experiencia-bienvenida" class="welcome" aria-labelledby="welcome-title">
+    <div class="welcome__aurora" aria-hidden="true"></div>
+    <div id="particulas" class="particles" aria-hidden="true"></div>
+    <button id="omitir-animacion" class="button button--ghost welcome__skip" type="button">
+      Omitir animación
+    </button>
+
+    <div id="mirror-stage" class="mirror-stage">
+      <div class="mirror-shadow" aria-hidden="true"></div>
+      <div id="mirror" class="mirror">
+        <div class="mirror__rim mirror__rim--outer" aria-hidden="true"></div>
+        <div class="mirror__rim mirror__rim--inner" aria-hidden="true"></div>
+        <div class="mirror__glass">
+          <div class="mirror__reflection" aria-hidden="true"></div>
+          <div class="mirror__spark" aria-hidden="true"></div>
+
+          <div id="welcome-content" class="mirror__content mirror__content--welcome">
+            <div class="brand-lockup brand-lockup--hero">
+              <p class="brand-title">POLIRESTAURANTE</p>
+              <img
+                class="brand-logo"
+                src="/frontend/assets/logo/polirestaurante-logo.png"
+                alt="PoliRestaurante"
+                width="420"
+                height="420"
+              >
+            </div>
+            <p class="eyebrow">Luxury Dining &amp; Smart Management</p>
+            <h1 id="welcome-title">Bienvenido a una experiencia diferente</h1>
+            <button id="entrar" class="button button--gold button--large" type="button">
+              Ingresar al restaurante
+            </button>
+          </div>
+
+          <div id="login-content" class="mirror__content mirror__content--login" hidden>
+            <div class="login-heading">
+              <p class="eyebrow">Acceso privado</p>
+              <h2>Bienvenido de nuevo</h2>
+              <p>Ingresa con tu cuenta de PoliRestaurante.</p>
+            </div>
+            <form id="login-form" class="form form--login" novalidate>
+              <label class="field">
+                <span>Usuario</span>
+                <input id="usuario-login" name="usuario_login" type="text" autocomplete="username" maxlength="80" required>
+              </label>
+              <label class="field">
+                <span>Contraseña</span>
+                <span class="password-control">
+                  <input id="contrasena" name="contrasena" type="password" autocomplete="current-password" maxlength="128" required>
+                  <button id="mostrar-contrasena" class="icon-button" type="button" aria-label="Mostrar contraseña">Ver</button>
+                </span>
+              </label>
+              <p id="login-message" class="form-message" role="alert" aria-live="polite"></p>
+              <button id="login-submit" class="button button--gold button--block" type="submit">
+                <span>Iniciar sesión</span>
+                <span class="button__loader" aria-hidden="true"></span>
+              </button>
+              <button id="volver-bienvenida" class="button button--ghost button--block" type="button">Volver al espejo</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="app-shell" class="app-shell" hidden>
+    <aside id="sidebar" class="sidebar" aria-label="Navegación principal">
+      <div class="sidebar__brand">
+        <img class="brand-logo brand-logo--small" src="/frontend/assets/logo/polirestaurante-logo.png" alt="" width="64" height="64">
+        <div>
+          <strong>PoliRestaurante</strong>
+          <span>Smart Management</span>
+        </div>
+      </div>
+      <button id="sidebar-toggle" class="icon-button sidebar__toggle" type="button" aria-label="Contraer menú" aria-expanded="true">‹</button>
+      <nav>
+        <button class="nav-item nav-item--active" type="button" data-route="dashboard" aria-current="page">
+          <span class="nav-item__number">00</span><span class="nav-item__label">Panel principal</span>
+        </button>
+        <div id="module-navigation" class="module-navigation"></div>
+      </nav>
+      <div class="sidebar__footer">
+        <span id="database-status" class="status-dot"><i></i> PostgreSQL</span>
+      </div>
+    </aside>
+
+    <div id="sidebar-scrim" class="sidebar-scrim" hidden></div>
+
+    <main id="contenido-principal" class="workspace" tabindex="-1">
+      <header class="topbar">
+        <button id="mobile-menu" class="icon-button topbar__menu" type="button" aria-label="Abrir menú">☰</button>
+        <div>
+          <p class="eyebrow">PoliRestaurante</p>
+          <h2 id="section-title">Panel principal</h2>
+        </div>
+        <div class="user-menu">
+          <span id="session-user" class="user-menu__identity"></span>
+          <span id="session-role" class="badge badge--gold"></span>
+          <button id="logout" class="button button--ghost" type="button">Cerrar sesión</button>
+        </div>
+      </header>
+
+      <section id="dashboard-view" class="view" aria-labelledby="dashboard-title">
+        <div class="hero-panel">
+          <div>
+            <p class="eyebrow">Operación en tiempo real</p>
+            <h1 id="dashboard-title">El pulso del restaurante</h1>
+            <p id="dashboard-greeting">Consulta la actividad conectada a PostgreSQL.</p>
+          </div>
+          <button id="refresh-dashboard" class="button button--secondary" type="button">Actualizar indicadores</button>
+        </div>
+        <div id="metric-grid" class="metric-grid" aria-live="polite"></div>
+        <div class="dashboard-grid">
+          <article class="panel">
+            <div class="panel__header"><div><p class="eyebrow">Actividad</p><h3>Pedidos recientes</h3></div></div>
+            <div id="recent-orders" class="compact-list"></div>
+          </article>
+          <article class="panel panel--accent">
+            <div class="panel__header"><div><p class="eyebrow">Acceso rápido</p><h3>15 funcionalidades</h3></div></div>
+            <div id="quick-actions" class="quick-actions"></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="module-view" class="view" hidden aria-labelledby="module-title">
+        <div class="module-heading">
+          <div>
+            <p id="module-kicker" class="eyebrow"></p>
+            <h1 id="module-title"></h1>
+            <p id="module-description"></p>
+          </div>
+          <div class="module-heading__actions">
+            <button id="module-refresh" class="button button--secondary" type="button">Actualizar</button>
+          </div>
+        </div>
+
+        <div id="module-toolbar" class="toolbar"></div>
+        <div class="module-layout">
+          <article id="module-form-panel" class="panel panel--form">
+            <div class="panel__header">
+              <div><p class="eyebrow">Operación</p><h3 id="form-title">Registrar</h3></div>
+              <button id="form-reset" class="button button--ghost" type="button">Limpiar</button>
+            </div>
+            <form id="module-form" class="form form--grid" novalidate></form>
+          </article>
+          <article class="panel panel--data">
+            <div class="panel__header">
+              <div><p class="eyebrow">Datos reales</p><h3 id="list-title">Registros</h3></div>
+              <span id="record-count" class="badge">0 registros</span>
+            </div>
+            <div id="module-results" class="results" aria-live="polite"></div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <dialog id="confirm-dialog" class="dialog">
+    <form method="dialog">
+      <p class="eyebrow">Confirmación</p>
+      <h2 id="confirm-title">¿Confirmar operación?</h2>
+      <p id="confirm-message"></p>
+      <div class="dialog__actions">
+        <button class="button button--ghost" value="cancel">Cancelar</button>
+        <button class="button button--danger" value="confirm">Confirmar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="/frontend/js/app.js?v=20261114.4"></script>
+</body>
+</html>

@@ -23,9 +23,14 @@ def checks(status_code, *extra):
 
 def request(name, method, path, body=None, before=(), after=()):
     request_data = {"method": method, "url": "{{baseUrl}}" + path}
+    headers = []
+    if method not in {"GET", "HEAD", "OPTIONS"}:
+        headers.append({"key": "X-CSRF-Token", "value": "{{csrfToken}}"})
     if body is not None:
-        request_data["header"] = [{"key": "Content-Type", "value": "application/json"}]
+        headers.append({"key": "Content-Type", "value": "application/json"})
         request_data["body"] = {"mode": "raw", "raw": body}
+    if headers:
+        request_data["header"] = headers
     events = []
     if before:
         events.append(
@@ -45,6 +50,19 @@ def request(name, method, path, body=None, before=(), after=()):
     if events:
         item["event"] = events
     return item
+
+
+def admin_login_request(name="Precondición - Iniciar sesión administrativa"):
+    return request(
+        name,
+        "POST",
+        "/api/auth/login",
+        '{"usuario_login":"{{demoAdminLogin}}","contrasena":"{{demoPassword}}"}',
+        after=checks(
+            200,
+            "if(pm.response.code===200)pm.environment.set('csrfToken',pm.response.json().csrf_token);",
+        ),
+    )
 
 
 def folder(number, items):
@@ -67,6 +85,7 @@ def build_collection():
                         "pm.test('Base conectada', () => pm.expect(pm.response.json().base_datos).to.eql('conectada'));",
                     ),
                 ),
+                admin_login_request(),
                 request(
                     "POST Crear categoría",
                     "POST",
@@ -424,7 +443,10 @@ def build_collection():
                     "POST",
                     "/api/auth/login",
                     '{"usuario_login":"{{employeeLogin}}","contrasena":"ClaveSegura123"}',
-                    after=checks(200),
+                    after=checks(
+                        200,
+                        "if(pm.response.code===200)pm.environment.set('csrfToken',pm.response.json().csrf_token);",
+                    ),
                 ),
                 request(
                     "ERROR Credenciales incorrectas",
@@ -433,6 +455,7 @@ def build_collection():
                     '{"usuario_login":"{{employeeLogin}}","contrasena":"Incorrecta"}',
                     after=checks(401),
                 ),
+                admin_login_request("Restablecer sesión administrativa después del error"),
                 request(
                     "Precondición - Desactivar temporalmente usuario",
                     "PATCH",
@@ -447,6 +470,7 @@ def build_collection():
                     '{"usuario_login":"{{employeeLogin}}","contrasena":"ClaveSegura123"}',
                     after=checks(403),
                 ),
+                admin_login_request("Restablecer sesión administrativa para continuar"),
                 request(
                     "Restaurar usuario activo para pedidos",
                     "PATCH",

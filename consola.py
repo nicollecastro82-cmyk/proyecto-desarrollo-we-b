@@ -15,6 +15,9 @@ from functionalities import FUNCTIONALITY_NAMES, functionality_label
 
 
 OMITIDO = object()
+# Cliente interno de confianza: no cruza la red. La aplicación web sí exige
+# sesión y CSRF; esta excepción conserva la demostración ORM por consola.
+app.config["AUTH_REQUIRED"] = False
 cliente_api = app.test_client()
 
 

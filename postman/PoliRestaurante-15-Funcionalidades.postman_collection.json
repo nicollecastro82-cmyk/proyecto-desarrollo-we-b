@@ -29,20 +29,57 @@
           ]
         },
         {
-          "name": "POST Crear categoría",
+          "name": "Precondición - Iniciar sesión administrativa",
           "request": {
             "method": "POST",
-            "url": "{{baseUrl}}/api/categorias",
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"usuario_login\":\"{{demoAdminLogin}}\",\"contrasena\":\"{{demoPassword}}\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "if(pm.response.code===200)pm.environment.set('csrfToken',pm.response.json().csrf_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Crear categoría",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/categorias",
             "body": {
               "mode": "raw",
               "raw": "{\"nombre\":\"{{categoryName}}\",\"activo\":true}"
-            }
+            },
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
           },
           "event": [
             {
@@ -116,16 +153,20 @@
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/categorias/{{categoryId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\":\"{{categoryName}} actualizada\",\"activo\":true}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"nombre\":\"{{categoryName}} actualizada\",\"activo\":true}"
-            }
+            ]
           },
           "event": [
             {
@@ -144,16 +185,20 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/api/categorias/{{categoryId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"activo\":true}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"activo\":true}"
-            }
+            ]
           },
           "event": [
             {
@@ -172,16 +217,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/categorias",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\":\"\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"nombre\":\"\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -199,7 +248,13 @@
           "name": "DELETE Desactivar categoría",
           "request": {
             "method": "DELETE",
-            "url": "{{baseUrl}}/api/categorias/{{categoryId}}"
+            "url": "{{baseUrl}}/api/categorias/{{categoryId}}",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ]
           },
           "event": [
             {
@@ -242,16 +297,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/productos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\":\"{{productCrudName}}\",\"descripcion\":\"Producto CRUD Postman\",\"precio\":25000,\"id_categoria\":{{productCategoryId}}}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"nombre\":\"{{productCrudName}}\",\"descripcion\":\"Producto CRUD Postman\",\"precio\":25000,\"id_categoria\":{{productCategoryId}}}"
-            }
+            ]
           },
           "event": [
             {
@@ -319,16 +378,20 @@
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/productos/{{productCrudId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"descripcion\":\"Producto CRUD actualizado\",\"precio\":\"26000.50\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"descripcion\":\"Producto CRUD actualizado\",\"precio\":\"26000.50\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -347,16 +410,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/productos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\":\"{{productCrudName}}\",\"precio\":25000,\"id_categoria\":{{productCategoryId}}}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"nombre\":\"{{productCrudName}}\",\"precio\":25000,\"id_categoria\":{{productCategoryId}}}"
-            }
+            ]
           },
           "event": [
             {
@@ -375,16 +442,20 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/productos/{{productCrudId}}/disponibilidad",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"disponible\":false}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"disponible\":false}"
-            }
+            ]
           },
           "event": [
             {
@@ -402,7 +473,13 @@
           "name": "DELETE Desactivar producto CRUD",
           "request": {
             "method": "DELETE",
-            "url": "{{baseUrl}}/productos/{{productCrudId}}"
+            "url": "{{baseUrl}}/productos/{{productCrudId}}",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ]
           },
           "event": [
             {
@@ -421,16 +498,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/productos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\":\"{{productName}}\",\"descripcion\":\"Producto para pedidos\",\"precio\":\"12500.00\",\"id_categoria\":{{productCategoryId}}}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"nombre\":\"{{productName}}\",\"descripcion\":\"Producto para pedidos\",\"precio\":\"12500.00\",\"id_categoria\":{{productCategoryId}}}"
-            }
+            ]
           },
           "event": [
             {
@@ -464,16 +545,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/mesas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"numero_mesa\":{{mesaCrudNumber}}}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"numero_mesa\":{{mesaCrudNumber}}}"
-            }
+            ]
           },
           "event": [
             {
@@ -546,16 +631,20 @@
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/mesas/{{mesaCrudId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"numero_mesa\":{{mesaCrudUpdatedNumber}}}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"numero_mesa\":{{mesaCrudUpdatedNumber}}}"
-            }
+            ]
           },
           "event": [
             {
@@ -574,16 +663,20 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/mesas/{{mesaCrudId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\":\"RESERVADA\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"estado\":\"RESERVADA\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -602,16 +695,20 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/mesas/{{mesaCrudId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\":\"FUERA_DE_SERVICIO\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"estado\":\"FUERA_DE_SERVICIO\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -630,16 +727,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/mesas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"numero_mesa\":{{mesaNumber}}}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"numero_mesa\":{{mesaNumber}}}"
-            }
+            ]
           },
           "event": [
             {
@@ -694,16 +795,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/usuarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_tipo_usuario\":{{employeeRoleId}},\"nombre\":\"Usuario CRUD\",\"usuario_login\":\"{{userCrudLogin}}\",\"contrasena\":\"ClaveSegura123\",\"correo\":\"{{userCrudEmail}}\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"id_tipo_usuario\":{{employeeRoleId}},\"nombre\":\"Usuario CRUD\",\"usuario_login\":\"{{userCrudLogin}}\",\"contrasena\":\"ClaveSegura123\",\"correo\":\"{{userCrudEmail}}\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -774,16 +879,20 @@
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/usuarios/{{userCrudId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_tipo_usuario\":{{employeeRoleId}},\"nombre\":\"Usuario CRUD actualizado\",\"usuario_login\":\"{{userCrudLogin}}\",\"correo\":\"{{userCrudEmail}}\",\"telefono\":\"3110000000\",\"activo\":true}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"id_tipo_usuario\":{{employeeRoleId}},\"nombre\":\"Usuario CRUD actualizado\",\"usuario_login\":\"{{userCrudLogin}}\",\"correo\":\"{{userCrudEmail}}\",\"telefono\":\"3110000000\",\"activo\":true}"
-            }
+            ]
           },
           "event": [
             {
@@ -802,16 +911,20 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/api/usuarios/{{userCrudId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"activo\":true}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"activo\":true}"
-            }
+            ]
           },
           "event": [
             {
@@ -830,16 +943,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/usuarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_tipo_usuario\":{{employeeRoleId}},\"nombre\":\"Duplicado\",\"usuario_login\":\"{{userCrudLogin}}\",\"contrasena\":\"ClaveSegura123\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"id_tipo_usuario\":{{employeeRoleId}},\"nombre\":\"Duplicado\",\"usuario_login\":\"{{userCrudLogin}}\",\"contrasena\":\"ClaveSegura123\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -857,7 +974,13 @@
           "name": "DELETE Desactivar usuario CRUD",
           "request": {
             "method": "DELETE",
-            "url": "{{baseUrl}}/api/usuarios/{{userCrudId}}"
+            "url": "{{baseUrl}}/api/usuarios/{{userCrudId}}",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ]
           },
           "event": [
             {
@@ -876,16 +999,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/usuarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_tipo_usuario\":{{employeeRoleId}},\"nombre\":\"Mesero Postman\",\"usuario_login\":\"{{employeeLogin}}\",\"contrasena\":\"ClaveSegura123\",\"correo\":\"{{employeeEmail}}\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"id_tipo_usuario\":{{employeeRoleId}},\"nombre\":\"Mesero Postman\",\"usuario_login\":\"{{employeeLogin}}\",\"contrasena\":\"ClaveSegura123\",\"correo\":\"{{employeeEmail}}\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -916,16 +1043,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/usuarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_tipo_usuario\":{{kitchenRoleId}},\"nombre\":\"Cocina Postman\",\"usuario_login\":\"{{kitchenLogin}}\",\"contrasena\":\"ClaveSegura123\",\"correo\":\"{{kitchenEmail}}\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"id_tipo_usuario\":{{kitchenRoleId}},\"nombre\":\"Cocina Postman\",\"usuario_login\":\"{{kitchenLogin}}\",\"contrasena\":\"ClaveSegura123\",\"correo\":\"{{kitchenEmail}}\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -956,16 +1087,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/usuarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_tipo_usuario\":{{clientRoleId}},\"nombre\":\"Cliente Postman\",\"usuario_login\":\"{{clientLogin}}\",\"contrasena\":\"ClaveSegura123\",\"correo\":\"{{clientEmail}}\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"id_tipo_usuario\":{{clientRoleId}},\"nombre\":\"Cliente Postman\",\"usuario_login\":\"{{clientLogin}}\",\"contrasena\":\"ClaveSegura123\",\"correo\":\"{{clientEmail}}\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -996,16 +1131,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/usuarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_tipo_usuario\":{{courierRoleId}},\"nombre\":\"Domiciliario Postman\",\"usuario_login\":\"{{courierLogin}}\",\"contrasena\":\"ClaveSegura123\",\"correo\":\"{{courierEmail}}\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"id_tipo_usuario\":{{courierRoleId}},\"nombre\":\"Domiciliario Postman\",\"usuario_login\":\"{{courierLogin}}\",\"contrasena\":\"ClaveSegura123\",\"correo\":\"{{courierEmail}}\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -1059,16 +1198,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/tipos-usuario",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"descripcion\":\"{{roleName}}\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"descripcion\":\"{{roleName}}\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -1115,16 +1258,20 @@
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/tipos-usuario/{{roleId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"descripcion\":\"{{roleName}}_ACTUALIZADO\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"descripcion\":\"{{roleName}}_ACTUALIZADO\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -1142,7 +1289,13 @@
           "name": "ERROR No eliminar rol base",
           "request": {
             "method": "DELETE",
-            "url": "{{baseUrl}}/api/tipos-usuario/{{employeeRoleId}}"
+            "url": "{{baseUrl}}/api/tipos-usuario/{{employeeRoleId}}",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ]
           },
           "event": [
             {
@@ -1160,7 +1313,13 @@
           "name": "DELETE Eliminar rol sin usuarios",
           "request": {
             "method": "DELETE",
-            "url": "{{baseUrl}}/api/tipos-usuario/{{roleId}}"
+            "url": "{{baseUrl}}/api/tipos-usuario/{{roleId}}",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ]
           },
           "event": [
             {
@@ -1184,16 +1343,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"usuario_login\":\"{{employeeLogin}}\",\"contrasena\":\"ClaveSegura123\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"usuario_login\":\"{{employeeLogin}}\",\"contrasena\":\"ClaveSegura123\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -1201,7 +1364,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Estado 200', () => pm.response.to.have.status(200));"
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "if(pm.response.code===200)pm.environment.set('csrfToken',pm.response.json().csrf_token);"
                 ]
               }
             }
@@ -1212,16 +1376,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"usuario_login\":\"{{employeeLogin}}\",\"contrasena\":\"Incorrecta\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"usuario_login\":\"{{employeeLogin}}\",\"contrasena\":\"Incorrecta\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -1236,20 +1404,57 @@
           ]
         },
         {
-          "name": "Precondición - Desactivar temporalmente usuario",
+          "name": "Restablecer sesión administrativa después del error",
           "request": {
-            "method": "PATCH",
-            "url": "{{baseUrl}}/api/usuarios/{{userId}}/estado",
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"usuario_login\":\"{{demoAdminLogin}}\",\"contrasena\":\"{{demoPassword}}\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "if(pm.response.code===200)pm.environment.set('csrfToken',pm.response.json().csrf_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Precondición - Desactivar temporalmente usuario",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/usuarios/{{userId}}/estado",
             "body": {
               "mode": "raw",
               "raw": "{\"activo\":false}"
-            }
+            },
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
           },
           "event": [
             {
@@ -1268,16 +1473,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"usuario_login\":\"{{employeeLogin}}\",\"contrasena\":\"ClaveSegura123\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"usuario_login\":\"{{employeeLogin}}\",\"contrasena\":\"ClaveSegura123\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -1292,20 +1501,57 @@
           ]
         },
         {
-          "name": "Restaurar usuario activo para pedidos",
+          "name": "Restablecer sesión administrativa para continuar",
           "request": {
-            "method": "PATCH",
-            "url": "{{baseUrl}}/api/usuarios/{{userId}}/estado",
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"usuario_login\":\"{{demoAdminLogin}}\",\"contrasena\":\"{{demoPassword}}\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Estado 200', () => pm.response.to.have.status(200));",
+                  "if(pm.response.code===200)pm.environment.set('csrfToken',pm.response.json().csrf_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restaurar usuario activo para pedidos",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/usuarios/{{userId}}/estado",
             "body": {
               "mode": "raw",
               "raw": "{\"activo\":true}"
-            }
+            },
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
           },
           "event": [
             {
@@ -1329,16 +1575,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/horarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_usuario\":{{userId}},\"fecha\":\"2099-10-24\",\"hora_inicio\":\"08:00\",\"hora_fin\":\"16:00\",\"observacion\":\"Horario Postman\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"id_usuario\":{{userId}},\"fecha\":\"2099-10-24\",\"hora_inicio\":\"08:00\",\"hora_fin\":\"16:00\",\"observacion\":\"Horario Postman\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -1394,16 +1644,20 @@
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/horarios/{{scheduleId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_usuario\":{{userId}},\"fecha\":\"2099-10-24\",\"hora_inicio\":\"08:00\",\"hora_fin\":\"17:00\",\"observacion\":\"Actualizado\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"id_usuario\":{{userId}},\"fecha\":\"2099-10-24\",\"hora_inicio\":\"08:00\",\"hora_fin\":\"17:00\",\"observacion\":\"Actualizado\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -1422,16 +1676,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/horarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_usuario\":{{userId}},\"fecha\":\"2099-10-25\",\"hora_inicio\":\"18:00\",\"hora_fin\":\"08:00\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"id_usuario\":{{userId}},\"fecha\":\"2099-10-25\",\"hora_inicio\":\"18:00\",\"hora_fin\":\"08:00\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -1449,7 +1707,13 @@
           "name": "DELETE Eliminar horario",
           "request": {
             "method": "DELETE",
-            "url": "{{baseUrl}}/api/horarios/{{scheduleId}}"
+            "url": "{{baseUrl}}/api/horarios/{{scheduleId}}",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ]
           },
           "event": [
             {
@@ -1473,16 +1737,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"tipo\":\"SALON\",\"id_mesa\":{{mesaId}},\"id_mesero\":{{userId}},\"observaciones\":\"Pedido Postman\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"tipo\":\"SALON\",\"id_mesa\":{{mesaId}},\"id_mesero\":{{userId}},\"observaciones\":\"Pedido Postman\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -1542,16 +1810,20 @@
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/pedidos/{{salonOrderId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"observaciones\":\"Pedido actualizado desde Postman\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"observaciones\":\"Pedido actualizado desde Postman\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -1570,16 +1842,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"tipo\":\"SALON\",\"id_mesa\":{{mesaId}},\"id_mesero\":{{userId}}}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"tipo\":\"SALON\",\"id_mesa\":{{mesaId}},\"id_mesero\":{{userId}}}"
-            }
+            ]
           },
           "event": [
             {
@@ -1598,16 +1874,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"tipo\":\"PARA_LLEVAR\",\"id_mesero\":{{userId}},\"observaciones\":\"Cancelar\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"tipo\":\"PARA_LLEVAR\",\"id_mesero\":{{userId}},\"observaciones\":\"Cancelar\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -1627,16 +1907,20 @@
           "request": {
             "method": "DELETE",
             "url": "{{baseUrl}}/api/pedidos/{{cancelOrderId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_usuario_cambio\":{{userId}},\"observacion\":\"Cancelación controlada\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"id_usuario_cambio\":{{userId}},\"observacion\":\"Cancelación controlada\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -1660,16 +1944,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"tipo\":\"DOMICILIO\",\"id_cliente\":{{clientId}},\"direccion_entrega\":\"Calle 10 # 20-30\",\"telefono_contacto\":\"3001234567\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"tipo\":\"DOMICILIO\",\"id_cliente\":{{clientId}},\"direccion_entrega\":\"Calle 10 # 20-30\",\"telefono_contacto\":\"3001234567\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -1707,16 +1995,20 @@
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/pedidos/{{deliveryOrderId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"observaciones\":\"Domicilio actualizado\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"observaciones\":\"Domicilio actualizado\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -1735,16 +2027,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/pedidos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"tipo\":\"DOMICILIO\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"tipo\":\"DOMICILIO\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -1768,16 +2064,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/pedidos/{{salonOrderId}}/detalles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_producto\":{{productId}},\"cantidad\":1}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"id_producto\":{{productId}},\"cantidad\":1}"
-            }
+            ]
           },
           "event": [
             {
@@ -1815,16 +2115,20 @@
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/pedidos/{{salonOrderId}}/detalles/{{detailId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"cantidad\":2,\"comentarios\":\"Dos porciones\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"cantidad\":2,\"comentarios\":\"Dos porciones\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -1844,16 +2148,20 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/api/pedidos/{{salonOrderId}}/detalles/{{detailId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"comentarios\":\"Sin salsas\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"comentarios\":\"Sin salsas\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -1872,16 +2180,20 @@
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/pedidos/{{salonOrderId}}/detalles/{{detailId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"cantidad\":0}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"cantidad\":0}"
-            }
+            ]
           },
           "event": [
             {
@@ -1899,7 +2211,13 @@
           "name": "DELETE Quitar producto",
           "request": {
             "method": "DELETE",
-            "url": "{{baseUrl}}/api/pedidos/{{salonOrderId}}/detalles/{{detailId}}"
+            "url": "{{baseUrl}}/api/pedidos/{{salonOrderId}}/detalles/{{detailId}}",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ]
           },
           "event": [
             {
@@ -1918,16 +2236,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/pedidos/{{salonOrderId}}/detalles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_producto\":{{productId}},\"cantidad\":2}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"id_producto\":{{productId}},\"cantidad\":2}"
-            }
+            ]
           },
           "event": [
             {
@@ -1947,16 +2269,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/pedidos/{{salonOrderId}}/detalles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_producto\":{{productId}},\"cantidad\":1}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"id_producto\":{{productId}},\"cantidad\":1}"
-            }
+            ]
           },
           "event": [
             {
@@ -1975,16 +2301,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/pedidos/{{deliveryOrderId}}/detalles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_producto\":{{productId}},\"cantidad\":1}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"id_producto\":{{productId}},\"cantidad\":1}"
-            }
+            ]
           },
           "event": [
             {
@@ -2086,16 +2416,20 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/api/pedidos/{{salonOrderId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\":\"EN_PREPARACION\",\"id_usuario_cambio\":{{clientId}}}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"estado\":\"EN_PREPARACION\",\"id_usuario_cambio\":{{clientId}}}"
-            }
+            ]
           },
           "event": [
             {
@@ -2114,16 +2448,20 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/api/pedidos/{{salonOrderId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\":\"EN_PREPARACION\",\"id_usuario_cambio\":{{kitchenId}}}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"estado\":\"EN_PREPARACION\",\"id_usuario_cambio\":{{kitchenId}}}"
-            }
+            ]
           },
           "event": [
             {
@@ -2142,16 +2480,20 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/api/pedidos/{{salonOrderId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\":\"LISTO\",\"id_usuario_cambio\":{{kitchenId}}}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"estado\":\"LISTO\",\"id_usuario_cambio\":{{kitchenId}}}"
-            }
+            ]
           },
           "event": [
             {
@@ -2170,16 +2512,20 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/api/pedidos/{{salonOrderId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\":\"ENTREGADO\",\"id_usuario_cambio\":{{userId}}}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"estado\":\"ENTREGADO\",\"id_usuario_cambio\":{{userId}}}"
-            }
+            ]
           },
           "event": [
             {
@@ -2198,16 +2544,20 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/api/pedidos/{{deliveryOrderId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\":\"EN_PREPARACION\",\"id_usuario_cambio\":{{kitchenId}}}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"estado\":\"EN_PREPARACION\",\"id_usuario_cambio\":{{kitchenId}}}"
-            }
+            ]
           },
           "event": [
             {
@@ -2226,16 +2576,20 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/api/pedidos/{{deliveryOrderId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\":\"LISTO\",\"id_usuario_cambio\":{{kitchenId}}}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"estado\":\"LISTO\",\"id_usuario_cambio\":{{kitchenId}}}"
-            }
+            ]
           },
           "event": [
             {
@@ -2254,16 +2608,20 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/api/pedidos/{{salonOrderId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\":\"EN_PREPARACION\",\"id_usuario_cambio\":{{kitchenId}}}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"estado\":\"EN_PREPARACION\",\"id_usuario_cambio\":{{kitchenId}}}"
-            }
+            ]
           },
           "event": [
             {
@@ -2311,16 +2669,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/pagos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_pedido\":{{salonOrderId}},\"metodo\":\"EFECTIVO\",\"valor\":1}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"id_pedido\":{{salonOrderId}},\"metodo\":\"EFECTIVO\",\"valor\":1}"
-            }
+            ]
           },
           "event": [
             {
@@ -2339,16 +2701,20 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/pagos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_pedido\":{{salonOrderId}},\"metodo\":\"EFECTIVO\",\"valor\":{{salonOrderTotal}}}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"id_pedido\":{{salonOrderId}},\"metodo\":\"EFECTIVO\",\"valor\":{{salonOrderTotal}}}"
-            }
+            ]
           },
           "event": [
             {
@@ -2386,16 +2752,20 @@
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/pagos/{{paymentId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"metodo\":\"EFECTIVO\",\"valor\":{{salonOrderTotal}}}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"metodo\":\"EFECTIVO\",\"valor\":{{salonOrderTotal}}}"
-            }
+            ]
           },
           "event": [
             {
@@ -2414,16 +2784,20 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/api/pagos/{{paymentId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\":\"APROBADO\",\"id_usuario_confirma\":{{userId}}}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"estado\":\"APROBADO\",\"id_usuario_confirma\":{{userId}}}"
-            }
+            ]
           },
           "event": [
             {
@@ -2441,7 +2815,13 @@
           "name": "ERROR No eliminar pago finalizado",
           "request": {
             "method": "DELETE",
-            "url": "{{baseUrl}}/api/pagos/{{paymentId}}"
+            "url": "{{baseUrl}}/api/pagos/{{paymentId}}",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ]
           },
           "event": [
             {
@@ -2509,16 +2889,20 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/api/pedidos/{{salonOrderId}}/domiciliario",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_domiciliario\":{{courierId}}}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"id_domiciliario\":{{courierId}}}"
-            }
+            ]
           },
           "event": [
             {
@@ -2537,16 +2921,20 @@
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/entregas/{{deliveryId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"direccion_entrega\":\"Carrera 20 # 30-40\",\"telefono_contacto\":\"3111234567\",\"observacion\":\"Portería\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"direccion_entrega\":\"Carrera 20 # 30-40\",\"telefono_contacto\":\"3111234567\",\"observacion\":\"Portería\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -2565,16 +2953,20 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/api/pedidos/{{deliveryOrderId}}/domiciliario",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id_domiciliario\":{{courierId}}}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"id_domiciliario\":{{courierId}}}"
-            }
+            ]
           },
           "event": [
             {
@@ -2593,16 +2985,20 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/api/entregas/{{deliveryId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\":\"RECOGIDA\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"estado\":\"RECOGIDA\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -2621,16 +3017,20 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/api/entregas/{{deliveryId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\":\"EN_CAMINO\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"estado\":\"EN_CAMINO\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -2649,16 +3049,20 @@
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/api/entregas/{{deliveryId}}/estado",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\":\"ENTREGADA\"}"
+            },
             "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"estado\":\"ENTREGADA\"}"
-            }
+            ]
           },
           "event": [
             {
@@ -2676,7 +3080,13 @@
           "name": "ERROR No eliminar entrega finalizada",
           "request": {
             "method": "DELETE",
-            "url": "{{baseUrl}}/api/entregas/{{deliveryId}}"
+            "url": "{{baseUrl}}/api/entregas/{{deliveryId}}",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ]
           },
           "event": [
             {

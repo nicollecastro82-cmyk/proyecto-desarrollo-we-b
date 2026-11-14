@@ -14,6 +14,7 @@ from models import (
     TipoPedido,
     Usuario,
 )
+from security import current_role, current_user
 
 
 entregas_bp = Blueprint("entregas", __name__, url_prefix="/api/entregas")
@@ -32,6 +33,13 @@ def find_delivery_or_404(delivery_id):
     delivery = db.session.get(Entrega, delivery_id)
     if delivery is None:
         raise ApiError("Entrega no encontrada.", 404, "DELIVERY_NOT_FOUND")
+    return delivery
+
+
+def ensure_delivery_access(delivery):
+    actor = current_user()
+    if actor is not None and current_role() == "DOMICILIARIO" and delivery.id_domiciliario != actor.id_usuario:
+        raise ApiError("La entrega no está asignada al domiciliario autenticado.", 403, "DELIVERY_ACCESS_FORBIDDEN")
     return delivery
 
 
@@ -84,6 +92,9 @@ def list_deliveries():
     courier_id = request.args.get("id_domiciliario", type=int)
     order_id = request.args.get("id_pedido", type=int)
     query = db.select(Entrega).order_by(Entrega.id_entrega)
+    actor = current_user()
+    if actor is not None and current_role() == "DOMICILIARIO":
+        query = query.where(Entrega.id_domiciliario == actor.id_usuario)
     if state:
         query = query.where(Entrega.estado == parse_delivery_state(state))
     if courier_id:
@@ -96,7 +107,7 @@ def list_deliveries():
 
 @entregas_bp.get("/<int:delivery_id>")
 def get_delivery(delivery_id):
-    return jsonify({"datos": find_delivery_or_404(delivery_id).to_dict()})
+    return jsonify({"datos": ensure_delivery_access(find_delivery_or_404(delivery_id)).to_dict()})
 
 
 @entregas_bp.post("")
@@ -178,6 +189,16 @@ def update_delivery(delivery_id, partial):
         )
     if "id_domiciliario" in data:
         validate_courier(data["id_domiciliario"])
+        if (
+            delivery.estado
+            in {EstadoEntrega.PENDIENTE_ASIGNACION, EstadoEntrega.CON_INCIDENCIA}
+            and delivery.pedido.estado != EstadoPedido.LISTO
+        ):
+            raise ApiError(
+                "El pedido debe estar LISTO antes de asignar la entrega.",
+                409,
+                "ORDER_NOT_READY",
+            )
         delivery.id_domiciliario = data["id_domiciliario"]
         if delivery.estado in {
             EstadoEntrega.PENDIENTE_ASIGNACION,
@@ -202,7 +223,7 @@ def patch_delivery(delivery_id):
 
 @entregas_bp.patch("/<int:delivery_id>/estado")
 def change_delivery_status(delivery_id):
-    delivery = find_delivery_or_404(delivery_id)
+    delivery = ensure_delivery_access(find_delivery_or_404(delivery_id))
     data = json_body({"estado", "observacion", "id_domiciliario"}, {"estado"})
     new_state = parse_delivery_state(data["estado"])
     if new_state not in TRANSITIONS[delivery.estado]:

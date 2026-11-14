@@ -26,6 +26,7 @@ from order_rules import (
     ORDER_TRANSITIONS,
 )
 from producto import Producto
+from security import current_role, current_user
 
 
 pedidos_bp = Blueprint("pedidos", __name__, url_prefix="/api/pedidos")
@@ -50,6 +51,26 @@ def find_order_or_404(order_id):
     order = db.session.get(Pedido, order_id)
     if order is None:
         raise ApiError("Pedido no encontrado.", 404, "ORDER_NOT_FOUND")
+    return order
+
+
+def ensure_order_access(order, write=False):
+    """Aplica propiedad del pedido además de los permisos generales por rol."""
+
+    actor = current_user()
+    role = current_role()
+    if actor is None or role in {None, "ADMINISTRADOR", "COCINA"}:
+        return order
+    if role == "CLIENTE" and order.id_cliente != actor.id_usuario:
+        raise ApiError("No puedes consultar pedidos de otro cliente.", 403, "ORDER_ACCESS_FORBIDDEN")
+    if role == "MESERO" and order.id_mesero != actor.id_usuario:
+        raise ApiError("El pedido no está asignado al mesero autenticado.", 403, "ORDER_ACCESS_FORBIDDEN")
+    if role == "DOMICILIARIO" and (
+        order.entrega is None or order.entrega.id_domiciliario != actor.id_usuario
+    ):
+        raise ApiError("La entrega no está asignada al domiciliario autenticado.", 403, "ORDER_ACCESS_FORBIDDEN")
+    if write and role == "DOMICILIARIO":
+        raise ApiError("El domiciliario no puede modificar el pedido.", 403, "ORDER_WRITE_FORBIDDEN")
     return order
 
 
@@ -189,6 +210,14 @@ def list_orders():
     type_text = request.args.get("tipo")
     table_id = request.args.get("id_mesa", type=int)
     query = db.select(Pedido).order_by(Pedido.fecha_creacion, Pedido.id_pedido)
+    actor = current_user()
+    role = current_role()
+    if actor is not None and role == "CLIENTE":
+        query = query.where(Pedido.id_cliente == actor.id_usuario)
+    elif actor is not None and role == "MESERO":
+        query = query.where(Pedido.id_mesero == actor.id_usuario)
+    elif actor is not None and role == "DOMICILIARIO":
+        query = query.where(Pedido.entrega.has(Entrega.id_domiciliario == actor.id_usuario))
     if state_text:
         query = query.where(
             Pedido.estado == parse_enum(state_text, EstadoPedido, "estado")
@@ -203,7 +232,8 @@ def list_orders():
 
 @pedidos_bp.get("/<int:order_id>")
 def get_order(order_id):
-    return jsonify({"datos": order_to_dict(find_order_or_404(order_id), True)})
+    order = ensure_order_access(find_order_or_404(order_id))
+    return jsonify({"datos": order_to_dict(order, True)})
 
 
 @pedidos_bp.post("")
@@ -221,6 +251,16 @@ def create_order():
         {"tipo"},
     )
     order_type = parse_enum(data["tipo"], TipoPedido, "tipo")
+    actor = current_user()
+    role = current_role()
+    if actor is not None and role == "CLIENTE":
+        if order_type != TipoPedido.DOMICILIO:
+            raise ApiError("Un cliente solo puede registrar pedidos a domicilio.", 403, "ORDER_TYPE_FORBIDDEN")
+        supplied_client = data.get("id_cliente")
+        if supplied_client != actor.id_usuario:
+            raise ApiError("El pedido debe pertenecer al cliente autenticado.", 403, "CLIENT_IDENTITY_MISMATCH")
+    if actor is not None and role == "MESERO" and data.get("id_mesero") != actor.id_usuario:
+        raise ApiError("El pedido debe quedar asignado al mesero autenticado.", 403, "WAITER_IDENTITY_MISMATCH")
     table_id = (
         positive_int(data["id_mesa"], "id_mesa") if "id_mesa" in data else None
     )
@@ -285,11 +325,28 @@ def create_order():
 
 
 def update_order_data(order_id):
-    order = find_order_or_404(order_id)
+    order = ensure_order_access(find_order_or_404(order_id), write=True)
     ensure_order_editable(order)
     data = json_body({"id_mesa", "id_mesero", "id_cliente", "observaciones"})
     if not data:
         raise ApiError("Debes enviar al menos un campo.", 400, "EMPTY_UPDATE")
+
+    actor = current_user()
+    role = current_role()
+    if actor is not None and role == "CLIENTE" and "id_cliente" in data:
+        if data["id_cliente"] != actor.id_usuario:
+            raise ApiError(
+                "El pedido debe permanecer asociado al cliente autenticado.",
+                403,
+                "CLIENT_IDENTITY_MISMATCH",
+            )
+    if actor is not None and role == "MESERO" and "id_mesero" in data:
+        if data["id_mesero"] != actor.id_usuario:
+            raise ApiError(
+                "El pedido debe permanecer asignado al mesero autenticado.",
+                403,
+                "WAITER_IDENTITY_MISMATCH",
+            )
 
     table_id = order.id_mesa
     waiter_id = order.id_mesero
@@ -331,13 +388,13 @@ def update_order(order_id):
 
 @pedidos_bp.get("/<int:order_id>/detalles")
 def list_order_details(order_id):
-    order = find_order_or_404(order_id)
+    order = ensure_order_access(find_order_or_404(order_id))
     return jsonify({"datos": [detail.to_dict() for detail in order.detalles]})
 
 
 @pedidos_bp.post("/<int:order_id>/detalles")
 def create_order_detail(order_id):
-    order = find_order_or_404(order_id)
+    order = ensure_order_access(find_order_or_404(order_id), write=True)
     ensure_order_editable(order)
     data = json_body(
         {"id_producto", "cantidad", "comentarios"}, {"id_producto", "cantidad"}
@@ -378,7 +435,7 @@ def create_order_detail(order_id):
 
 
 def update_order_detail(order_id, detail_id, partial):
-    order = find_order_or_404(order_id)
+    order = ensure_order_access(find_order_or_404(order_id), write=True)
     ensure_order_editable(order)
     detail = find_detail_or_404(order_id, detail_id)
     required = set() if partial else {"cantidad"}
@@ -408,7 +465,7 @@ def patch_order_detail(order_id, detail_id):
 
 @pedidos_bp.delete("/<int:order_id>/detalles/<int:detail_id>")
 def delete_order_detail(order_id, detail_id):
-    order = find_order_or_404(order_id)
+    order = ensure_order_access(find_order_or_404(order_id), write=True)
     ensure_order_editable(order)
     detail = find_detail_or_404(order_id, detail_id)
     db.session.delete(detail)
@@ -491,7 +548,7 @@ def apply_state_change(order, new_state, user, observation=None):
 
 @pedidos_bp.patch("/<int:order_id>/estado")
 def change_order_status(order_id):
-    order = find_order_or_404(order_id)
+    order = ensure_order_access(find_order_or_404(order_id), write=True)
     data = json_body(
         {"estado", "id_usuario_cambio", "observacion"},
         {"estado", "id_usuario_cambio"},
@@ -508,7 +565,7 @@ def change_order_status(order_id):
 
 @pedidos_bp.delete("/<int:order_id>")
 def cancel_order(order_id):
-    order = find_order_or_404(order_id)
+    order = ensure_order_access(find_order_or_404(order_id), write=True)
     data = json_body(
         {"id_usuario_cambio", "observacion"},
         {"id_usuario_cambio", "observacion"},
@@ -552,7 +609,7 @@ def assign_courier(order_id):
 
 @pedidos_bp.get("/<int:order_id>/historial")
 def get_order_history(order_id):
-    order = find_order_or_404(order_id)
+    order = ensure_order_access(find_order_or_404(order_id))
     return jsonify({"datos": [item.to_dict() for item in order.historial]})
 
 

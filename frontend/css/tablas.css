@@ -1,0 +1,24 @@
+.results { min-width: 0; }
+.table-scroll { overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.data-table th, .data-table td { padding: .85rem 1rem; border-bottom: var(--border-metal); text-align: left; vertical-align: middle; }
+.data-table th { position: sticky; top: 0; z-index: 2; background: #1d1d23; color: var(--gold-champagne); font-size: .69rem; letter-spacing: .08em; text-transform: uppercase; }
+.data-table tr { transition: background var(--duration-fast); }
+.data-table tbody tr:hover { background: rgba(216,166,77,.055); }
+.data-table td { max-width: 20rem; color: var(--text-secondary); }
+.data-table td strong { color: var(--text-primary); }
+.table-actions { display: flex; flex-wrap: wrap; gap: .35rem; min-width: 10rem; }
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; padding: 1rem; }
+.data-card { padding: 1rem; border: var(--border-metal); border-radius: var(--radius-sm); background: rgba(9,9,12,.46); transition: transform var(--duration-fast), border-color var(--duration-fast); }
+.data-card:hover { transform: translateY(-2px); border-color: rgba(216,166,77,.38); }
+.data-card__head { display: flex; justify-content: space-between; gap: .75rem; margin-bottom: .8rem; }
+.data-card__head h3 { margin: 0; color: var(--gold-champagne); font-family: var(--font-display); }
+.data-card dl { display: grid; grid-template-columns: auto 1fr; gap: .35rem .75rem; margin: 0 0 1rem; }
+.data-card dt { color: var(--silver-dark); font-size: .72rem; text-transform: uppercase; }
+.data-card dd { margin: 0; color: var(--text-secondary); }
+.timeline { position: relative; display: grid; gap: 1rem; padding: 1.3rem; }
+.timeline::before { content: ""; position: absolute; left: 2rem; top: 2rem; bottom: 2rem; width: 1px; background: var(--gradient-gold-neon); }
+.timeline__item { position: relative; padding: 1rem 1rem 1rem 2.8rem; border: var(--border-metal); border-radius: var(--radius-sm); background: rgba(9,9,12,.5); }
+.timeline__item::before { content: ""; position: absolute; left: .6rem; top: 1.25rem; width: .8rem; height: .8rem; border: 2px solid var(--gold-neon); border-radius: 50%; background: var(--bg-deep); box-shadow: var(--shadow-gold-neon); }
+.timeline__item time { color: var(--silver-dark); font-size: .75rem; }
+.timeline__item h3 { margin: .2rem 0 .4rem; color: var(--gold-champagne); }

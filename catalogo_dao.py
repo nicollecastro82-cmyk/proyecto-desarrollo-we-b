@@ -52,3 +52,14 @@ class CatalogoDAO:
             )
             .order_by(Producto.id_producto)
         ).all()
+
+    def listar_productos_administracion(self, id_categoria=None, texto=""):
+        consulta = db.select(Producto).join(Producto.categoria)
+        if id_categoria is not None:
+            consulta = consulta.where(Producto.id_categoria == id_categoria)
+        if texto:
+            patron = f"%{texto}%"
+            consulta = consulta.where(
+                or_(Producto.nombre.ilike(patron), Categoria.nombre.ilike(patron))
+            )
+        return db.session.scalars(consulta.order_by(Producto.id_producto)).all()
