@@ -130,6 +130,8 @@
 .quick-action strong { display: block; margin-bottom: .35rem; color: var(--gold-honey); font-family: var(--font-display); }
 
 .module-layout { display: grid; grid-template-columns: minmax(18rem, .72fr) minmax(0, 1.28fr); gap: 1rem; align-items: start; }
+.module-layout--single { grid-template-columns: minmax(0, 1fr); }
+.module-layout--single .panel--data { grid-column: 1 / -1; }
 .panel--form { position: sticky; top: 6.8rem; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-bottom: 1rem; padding: 1rem; border: var(--border-metal); border-radius: var(--radius-md); background: rgba(23,23,28,.7); }
 .toolbar__form { display: contents; }
@@ -154,6 +156,18 @@
 .empty-state strong { display: block; margin-bottom: .45rem; color: var(--gold-champagne); font-family: var(--font-display); font-size: 1.15rem; }
 .empty-state p { margin-bottom: 0; }
 .loading-state { display: grid; place-items: center; min-height: 12rem; color: var(--text-secondary); }
+.operational-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-top: 1rem; }
+.delivery-tracking { margin-block: 1rem; }
+.delivery-progress { display: grid; grid-template-columns: repeat(5, minmax(8rem, 1fr)); gap: .5rem; margin-top: 1rem; overflow-x: auto; }
+.delivery-progress__stage { position: relative; display: grid; gap: .35rem; min-width: 8rem; padding: .8rem; border-top: 2px solid var(--bg-tertiary); color: var(--silver-dark); }
+.delivery-progress__stage i { width: .7rem; height: .7rem; margin-top: -.38rem; border-radius: 50%; background: var(--bg-tertiary); }
+.delivery-progress__stage strong { color: inherit; font-size: .78rem; }
+.delivery-progress__stage span { font-size: .68rem; }
+.delivery-progress__stage.is-complete { border-color: var(--success); color: var(--silver-light); }
+.delivery-progress__stage.is-current { border-color: var(--gold-neon); color: var(--gold-champagne); }
+.delivery-progress__stage.is-complete i { background: var(--success); box-shadow: 0 0 9px rgba(87,245,210,.5); }
+.delivery-progress__stage.is-current i { background: var(--gold-neon); box-shadow: 0 0 9px rgba(255,215,0,.5); }
+.delivery-progress__incident { grid-column: 1 / -1; display: flex; gap: .7rem; align-items: center; padding: .75rem; border: 1px solid rgba(255,110,128,.4); border-radius: var(--radius-sm); }
 
 @media (max-width: 68rem) {
   .module-layout, .dashboard-grid { grid-template-columns: 1fr; }

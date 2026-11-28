@@ -41,13 +41,22 @@ class PedidosApiTestCase(unittest.TestCase):
             disponible=True,
             id_categoria=self.categoria.id_categoria,
         )
-        db.session.add(self.producto)
+        self.producto_bebida = Producto(
+            nombre="Limonada",
+            descripcion="Bebida de prueba",
+            precio="5000.00",
+            activo=True,
+            disponible=True,
+            id_categoria=self.categoria.id_categoria,
+        )
+        db.session.add_all([self.producto, self.producto_bebida])
         db.session.commit()
         self.client = self.app.test_client()
 
     def tearDown(self):
         db.session.remove()
         db.drop_all()
+        db.engine.dispose()
         self.context.pop()
 
     def create_user(self, role_name, login):
@@ -130,6 +139,59 @@ class PedidosApiTestCase(unittest.TestCase):
         )
         self.assertEqual(cancelled.status_code, 200)
         self.assertEqual(cancelled.get_json()["datos"]["estado"], "CANCELADO")
+        db.session.expire_all()
+        self.assertEqual(db.session.get(Mesa, self.mesa.id_mesa).estado, EstadoMesa.LIBRE)
+
+    def test_registra_pedido_completo_con_varios_productos_en_una_transaccion(self):
+        response = self.client.post(
+            "/api/pedidos",
+            json={
+                "tipo": "SALON",
+                "id_mesa": self.mesa.id_mesa,
+                "id_mesero": self.mesero.id_usuario,
+                "observaciones": "Pedido multiproducto",
+                "detalles": [
+                    {"id_producto": self.producto.id_producto, "cantidad": 2},
+                    {
+                        "id_producto": self.producto_bebida.id_producto,
+                        "cantidad": 3,
+                        "comentarios": "Sin hielo",
+                    },
+                ],
+            },
+        )
+
+        self.assertEqual(response.status_code, 201, response.get_data(as_text=True))
+        order = response.get_json()["datos"]
+        self.assertEqual(len(order["detalles"]), 2)
+        self.assertEqual(order["valor_total"], "40000.00")
+        self.assertEqual(
+            {detail["cantidad"] for detail in order["detalles"]}, {2, 3}
+        )
+        listed = self.client.get("/api/pedidos?tipo=SALON&incluir_detalles=true")
+        self.assertEqual(listed.status_code, 200)
+        self.assertEqual(len(listed.get_json()["datos"][0]["detalles"]), 2)
+        db.session.expire_all()
+        self.assertEqual(
+            db.session.get(Mesa, self.mesa.id_mesa).estado, EstadoMesa.OCUPADA
+        )
+
+    def test_pedido_completo_invalido_no_crea_pedido_ni_ocupa_mesa(self):
+        response = self.client.post(
+            "/api/pedidos",
+            json={
+                "tipo": "SALON",
+                "id_mesa": self.mesa.id_mesa,
+                "id_mesero": self.mesero.id_usuario,
+                "detalles": [
+                    {"id_producto": self.producto.id_producto, "cantidad": 1},
+                    {"id_producto": 999999, "cantidad": 1},
+                ],
+            },
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(db.session.scalar(db.select(db.func.count(Pedido.id_pedido))), 0)
         db.session.expire_all()
         self.assertEqual(db.session.get(Mesa, self.mesa.id_mesa).estado, EstadoMesa.LIBRE)
 

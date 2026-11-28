@@ -100,19 +100,19 @@ export const MODULES = [
     description: "Organiza turnos válidos de empleados y evita cruces horarios.",
     endpoint: "/api/horarios", idKey: "id_horario", writeRoles: admin, updateMethod: "PATCH",
     fields: [
-      { name: "id_usuario", label: "Empleado", type: "select", required: true, lookup: lookup("/api/usuarios", "id_usuario", "nombre", "?incluir_inactivos=false") },
+      { name: "id_usuario", label: "Empleado", type: "select", required: true, lookup: { ...lookup("/api/usuarios", "id_usuario", "nombre", "?incluir_inactivos=false"), filterRoles: ["ADMINISTRADOR", "COCINA", "MESERO", "DOMICILIARIO"] } },
       { name: "fecha", label: "Fecha", type: "date", required: true },
       { name: "hora_inicio", label: "Hora de inicio", type: "time", required: true },
       { name: "hora_fin", label: "Hora de fin", type: "time", required: true },
       { name: "observacion", label: "Observación", type: "textarea", maxLength: 250, wide: true },
     ],
     columns: [
-      { key: "id_horario", label: "ID" }, { key: "id_usuario", label: "Empleado ID" },
+      { key: "id_horario", label: "ID" }, { key: "usuario", label: "Empleado" },
       { key: "fecha", label: "Fecha", format: "date" }, { key: "hora_inicio", label: "Inicio" },
       { key: "hora_fin", label: "Fin" }, { key: "observacion", label: "Observación" },
     ],
     filters: [
-      { name: "id_usuario", label: "Empleado ID", type: "number" },
+      { name: "id_usuario", label: "Empleado", type: "select", lookup: { ...lookup("/api/usuarios", "id_usuario", "nombre", "?incluir_inactivos=false"), filterRoles: ["ADMINISTRADOR", "COCINA", "MESERO", "DOMICILIARIO"] } },
       { name: "fecha", label: "Fecha", type: "date" },
     ],
     actions: ["edit", "delete"],
@@ -157,7 +157,7 @@ export const MODULES = [
     description: "Agrega productos, modifica cantidades y consulta totales calculados por PostgreSQL.",
     idKey: "id_detalle", writeRoles: ["ADMINISTRADOR", "MESERO", "CLIENTE"],
     fields: [
-      { name: "id_pedido", label: "Pedido", type: "number", required: true, context: true },
+      { name: "id_pedido", label: "Pedido", type: "select", required: true, context: true, lookup: lookup("/api/pedidos", "id_pedido", "id_pedido") },
       { name: "id_producto", label: "Producto", type: "select", requiredOnCreate: true, lookup: lookup("/productos", "id_producto", "nombre") },
       { name: "cantidad", label: "Cantidad", type: "number", required: true, min: 1 },
       { name: "comentarios", label: "Comentarios", type: "textarea", maxLength: 500, wide: true },
@@ -172,12 +172,12 @@ export const MODULES = [
   {
     id: "cocina", number: "11", name: "Consultar y filtrar pedidos en Cocina", kind: "kitchen", roles: ["ADMINISTRADOR", "COCINA"],
     description: "Visualiza la cola de cocina por orden de llegada y estado de preparación.",
-    endpoint: "/api/cocina/pedidos",
+    endpoint: "/api/cocina/pedidos", idKey: "id_pedido",
     filters: [{ name: "estado", label: "Estado", type: "select", choices: ["", "PENDIENTE", "EN_PREPARACION", "LISTO"] }],
   },
   {
     id: "estado-preparacion", number: "12", name: "Actualizar estado de preparación", kind: "state", roles: ["ADMINISTRADOR", "COCINA", "MESERO"],
-    description: "Ejecuta únicamente las transiciones de pedido permitidas por el backend.",
+    description: "Muestra solamente las acciones permitidas para Cocina o para el mesero responsable.", idKey: "id_pedido",
     fields: [
       { name: "id_pedido", label: "Pedido", type: "number", required: true },
       { name: "estado", label: "Nuevo estado", type: "select", required: true, choices: ["EN_PREPARACION", "LISTO", "ENTREGADO", "CANCELADO"] },
@@ -189,7 +189,7 @@ export const MODULES = [
     description: "Registra y confirma pagos coherentes con el total real del pedido.",
     endpoint: "/api/pagos", idKey: "id_pago", writeRoles: admin, updateMethod: "PATCH",
     fields: [
-      { name: "id_pedido", label: "Pedido", type: "number", requiredOnCreate: true, createOnly: true },
+      { name: "id_pedido", label: "Pedido", type: "select", requiredOnCreate: true, createOnly: true, lookup: { ...lookup("/api/pedidos", "id_pedido", "id_pedido", "?incluir_detalles=true"), positiveTotal: true, withoutPayment: true } },
       { name: "metodo", label: "Método", type: "select", required: true, choices: ["EFECTIVO", "PSE"] },
       { name: "valor", label: "Valor", type: "number", required: true, min: 1, step: ".01" },
       { name: "referencia_transaccion", label: "Referencia", type: "text", maxLength: 150, wide: true },
@@ -200,15 +200,15 @@ export const MODULES = [
       { key: "valor", label: "Valor", format: "currency" }, { key: "fecha_pago", label: "Fecha", format: "datetime" },
     ],
     filters: [{ name: "estado", label: "Estado", type: "select", choices: ["", "PENDIENTE", "APROBADO", "RECHAZADO"] }],
-    actions: ["edit", "payment-state", "delete"],
+    actions: ["edit", "payment-approve", "payment-reject", "delete"],
   },
   {
     id: "entregas", number: "14", name: "Gestionar domicilios y entregas", kind: "resource", roles: ["ADMINISTRADOR", "DOMICILIARIO"],
     description: "Asigna domiciliarios y acompaña cada entrega hasta su finalización o incidencia.",
     endpoint: "/api/entregas", idKey: "id_entrega", writeRoles: admin, updateMethod: "PATCH",
     fields: [
-      { name: "id_pedido", label: "Pedido a domicilio", type: "number", requiredOnCreate: true, createOnly: true },
-      { name: "id_domiciliario", label: "Domiciliario ID", type: "number" },
+      { name: "id_pedido", label: "Pedido a domicilio", type: "select", requiredOnCreate: true, createOnly: true, lookup: { ...lookup("/api/pedidos", "id_pedido", "id_pedido", "?tipo=DOMICILIO&incluir_detalles=true"), withoutDelivery: true } },
+      { name: "id_domiciliario", label: "Domiciliario", type: "select", lookup: { ...lookup("/api/usuarios", "id_usuario", "nombre"), filterRole: "DOMICILIARIO" } },
       { name: "direccion_entrega", label: "Dirección", type: "text", required: true, maxLength: 250, wide: true },
       { name: "telefono_contacto", label: "Teléfono", type: "tel", required: true, maxLength: 20 },
       { name: "observacion", label: "Observación / incidencia", type: "textarea", maxLength: 500, wide: true },
@@ -219,7 +219,7 @@ export const MODULES = [
       { key: "direccion_entrega", label: "Dirección" }, { key: "fecha_entrega", label: "Entregada", format: "datetime" },
     ],
     filters: [{ name: "estado", label: "Estado", type: "select", choices: ["", "PENDIENTE_ASIGNACION", "ASIGNADA", "RECOGIDA", "EN_CAMINO", "ENTREGADA", "CON_INCIDENCIA"] }],
-    actions: ["edit", "delivery-state", "delete"],
+    actions: ["edit", "delivery-state", "delivery-incident", "delete"],
   },
   {
     id: "historial", number: "15", name: "Consultar estado e historial de pedidos", kind: "history", roles: allRoles,

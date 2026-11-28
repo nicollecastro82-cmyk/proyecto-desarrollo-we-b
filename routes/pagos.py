@@ -6,14 +6,21 @@ from sqlalchemy.exc import IntegrityError
 
 from api_utils import ApiError, json_body, positive_int, text_value
 from extensions import db
+from mesas import EstadoMesa
 from models import EstadoPago, MetodoPago, Pago, Pedido, Usuario
+from order_rules import salon_table_can_be_released
 
 
 pagos_bp = Blueprint("pagos", __name__, url_prefix="/api/pagos")
 
 
-def find_payment_or_404(payment_id):
-    payment = db.session.get(Pago, payment_id)
+def find_payment_or_404(payment_id, lock=False):
+    if lock:
+        payment = db.session.scalar(
+            db.select(Pago).where(Pago.id_pago == payment_id).with_for_update()
+        )
+    else:
+        payment = db.session.get(Pago, payment_id)
     if payment is None:
         raise ApiError("Pago no encontrado.", 404, "PAYMENT_NOT_FOUND")
     return payment
@@ -65,9 +72,11 @@ def validate_confirmer(user_id):
         raise ApiError("Usuario confirmador no encontrado.", 404, "USER_NOT_FOUND")
     if not user.activo:
         raise ApiError("El usuario confirmador está inactivo.", 409, "USER_INACTIVE")
-    if user.tipo_usuario.descripcion == "CLIENTE":
+    if user.tipo_usuario.descripcion != "ADMINISTRADOR":
         raise ApiError(
-            "Un cliente no puede confirmar pagos.", 422, "USER_CANNOT_CONFIRM_PAYMENT"
+            "Solo un administrador puede confirmar pagos.",
+            422,
+            "USER_CANNOT_CONFIRM_PAYMENT",
         )
     return user
 
@@ -154,7 +163,7 @@ def create_payment():
 
 
 def update_payment(payment_id, partial):
-    payment = find_payment_or_404(payment_id)
+    payment = find_payment_or_404(payment_id, lock=True)
     if payment.estado != EstadoPago.PENDIENTE:
         raise ApiError(
             "Un pago finalizado no puede modificarse.", 409, "PAYMENT_ALREADY_FINAL"
@@ -208,7 +217,7 @@ def patch_payment(payment_id):
 
 @pagos_bp.patch("/<int:payment_id>/estado")
 def change_payment_status(payment_id):
-    payment = find_payment_or_404(payment_id)
+    payment = find_payment_or_404(payment_id, lock=True)
     if payment.estado != EstadoPago.PENDIENTE:
         raise ApiError(
             "Un pago finalizado no puede cambiar nuevamente de estado.",
@@ -245,6 +254,8 @@ def change_payment_status(payment_id):
     validate_payment_reference(payment.metodo, new_state, payment.referencia_transaccion)
     payment.estado = new_state
     payment.fecha_pago = datetime.now() if new_state == EstadoPago.APROBADO else None
+    if salon_table_can_be_released(payment.pedido) and payment.pedido.mesa:
+        payment.pedido.mesa.estado = EstadoMesa.LIBRE
     try:
         db.session.commit()
     except IntegrityError as error:
@@ -259,7 +270,7 @@ def change_payment_status(payment_id):
 
 @pagos_bp.delete("/<int:payment_id>")
 def delete_payment(payment_id):
-    payment = find_payment_or_404(payment_id)
+    payment = find_payment_or_404(payment_id, lock=True)
     if payment.estado != EstadoPago.PENDIENTE:
         raise ApiError(
             "Los pagos aprobados o rechazados se conservan para auditoría.",

@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="PoliRestaurante — Luxury Dining & Smart Management">
   <title>PoliRestaurante</title>
-  <link rel="stylesheet" href="/frontend/css/variables.css?v=20261114.4">
-  <link rel="stylesheet" href="/frontend/css/global.css?v=20261114.4">
-  <link rel="stylesheet" href="/frontend/css/componentes.css?v=20261114.4">
-  <link rel="stylesheet" href="/frontend/css/formularios.css?v=20261114.4">
-  <link rel="stylesheet" href="/frontend/css/tablas.css?v=20261114.4">
-  <link rel="stylesheet" href="/frontend/css/espejo.css?v=20261114.4">
-  <link rel="stylesheet" href="/frontend/css/animaciones.css?v=20261114.4">
+  <link rel="stylesheet" href="/frontend/css/variables.css?v=20261114.6">
+  <link rel="stylesheet" href="/frontend/css/global.css?v=20261114.6">
+  <link rel="stylesheet" href="/frontend/css/componentes.css?v=20261114.6">
+  <link rel="stylesheet" href="/frontend/css/formularios.css?v=20261114.6">
+  <link rel="stylesheet" href="/frontend/css/tablas.css?v=20261114.6">
+  <link rel="stylesheet" href="/frontend/css/pedidos.css?v=20261114.6">
+  <link rel="stylesheet" href="/frontend/css/espejo.css?v=20261114.6">
+  <link rel="stylesheet" href="/frontend/css/animaciones.css?v=20261114.6">
 </head>
 <body>
   <a class="skip-link" href="#contenido-principal">Saltar al contenido</a>
@@ -130,7 +131,7 @@
         <div id="metric-grid" class="metric-grid" aria-live="polite"></div>
         <div class="dashboard-grid">
           <article class="panel">
-            <div class="panel__header"><div><p class="eyebrow">Actividad</p><h3>Pedidos recientes</h3></div></div>
+            <div class="panel__header"><div><p class="eyebrow">Actividad</p><h3 id="dashboard-activity-title">Pedidos recientes</h3></div></div>
             <div id="recent-orders" class="compact-list"></div>
           </article>
           <article class="panel panel--accent">
@@ -152,8 +153,10 @@
           </div>
         </div>
 
-        <div id="module-toolbar" class="toolbar"></div>
-        <div class="module-layout">
+        <div id="workflow-content" hidden></div>
+        <div id="generic-module-content">
+          <div id="module-toolbar" class="toolbar"></div>
+          <div class="module-layout">
           <article id="module-form-panel" class="panel panel--form">
             <div class="panel__header">
               <div><p class="eyebrow">Operación</p><h3 id="form-title">Registrar</h3></div>
@@ -168,6 +171,7 @@
             </div>
             <div id="module-results" class="results" aria-live="polite"></div>
           </article>
+          </div>
         </div>
       </section>
     </main>
@@ -187,6 +191,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="/frontend/js/app.js?v=20261114.4"></script>
+  <script type="module" src="/frontend/js/app.js?v=20261128.8"></script>
 </body>
 </html>

@@ -29,8 +29,13 @@ TRANSITIONS = {
 }
 
 
-def find_delivery_or_404(delivery_id):
-    delivery = db.session.get(Entrega, delivery_id)
+def find_delivery_or_404(delivery_id, lock=False):
+    if lock:
+        delivery = db.session.scalar(
+            db.select(Entrega).where(Entrega.id_entrega == delivery_id).with_for_update()
+        )
+    else:
+        delivery = db.session.get(Entrega, delivery_id)
     if delivery is None:
         raise ApiError("Entrega no encontrada.", 404, "DELIVERY_NOT_FOUND")
     return delivery
@@ -123,10 +128,16 @@ def create_delivery():
         {"id_pedido", "direccion_entrega", "telefono_contacto"},
     )
     order_id = positive_int(data["id_pedido"], "id_pedido")
-    validate_delivery_order(order_id)
+    order = validate_delivery_order(order_id)
     courier_id = data.get("id_domiciliario")
     if courier_id is not None:
         validate_courier(courier_id)
+        if order.estado != EstadoPedido.LISTO:
+            raise ApiError(
+                "El pedido debe estar LISTO antes de asignar la entrega.",
+                409,
+                "ORDER_NOT_READY",
+            )
     address = text_value(data["direccion_entrega"], "direccion_entrega", 250)
     phone = text_value(data["telefono_contacto"], "telefono_contacto", 20)
     observation = text_value(
@@ -164,7 +175,7 @@ def create_delivery():
 
 
 def update_delivery(delivery_id, partial):
-    delivery = find_delivery_or_404(delivery_id)
+    delivery = find_delivery_or_404(delivery_id, lock=True)
     if delivery.estado == EstadoEntrega.ENTREGADA:
         raise ApiError(
             "Una entrega finalizada no puede modificarse.", 409, "DELIVERY_ALREADY_FINAL"
@@ -223,7 +234,7 @@ def patch_delivery(delivery_id):
 
 @entregas_bp.patch("/<int:delivery_id>/estado")
 def change_delivery_status(delivery_id):
-    delivery = ensure_delivery_access(find_delivery_or_404(delivery_id))
+    delivery = ensure_delivery_access(find_delivery_or_404(delivery_id, lock=True))
     data = json_body({"estado", "observacion", "id_domiciliario"}, {"estado"})
     new_state = parse_delivery_state(data["estado"])
     if new_state not in TRANSITIONS[delivery.estado]:
@@ -231,6 +242,17 @@ def change_delivery_status(delivery_id):
             f"No se permite pasar de {delivery.estado.value} a {new_state.value}.",
             409,
             "INVALID_DELIVERY_TRANSITION",
+        )
+
+    if (
+        delivery.estado == EstadoEntrega.CON_INCIDENCIA
+        and new_state == EstadoEntrega.ASIGNADA
+        and current_role() != "ADMINISTRADOR"
+    ):
+        raise ApiError(
+            "Solo un administrador puede reactivar una entrega con incidencia.",
+            403,
+            "INCIDENT_REASSIGNMENT_FORBIDDEN",
         )
 
     if new_state == EstadoEntrega.ASIGNADA and delivery.pedido.estado != EstadoPedido.LISTO:
@@ -267,6 +289,12 @@ def change_delivery_status(delivery_id):
     elif new_state == EstadoEntrega.RECOGIDA:
         delivery.fecha_recogida = now
     elif new_state == EstadoEntrega.ENTREGADA:
+        if delivery.pedido.estado != EstadoPedido.LISTO:
+            raise ApiError(
+                "El pedido debe estar LISTO antes de confirmar su entrega.",
+                409,
+                "ORDER_NOT_READY",
+            )
         delivery.fecha_entrega = now
         delivery.pedido.estado = EstadoPedido.ENTREGADO
         delivery.pedido.fecha_ultima_actualizacion = now
@@ -284,7 +312,7 @@ def change_delivery_status(delivery_id):
 
 @entregas_bp.delete("/<int:delivery_id>")
 def delete_delivery(delivery_id):
-    delivery = find_delivery_or_404(delivery_id)
+    delivery = find_delivery_or_404(delivery_id, lock=True)
     if delivery.estado != EstadoEntrega.PENDIENTE_ASIGNACION:
         raise ApiError(
             "Solo una entrega pendiente de asignación puede eliminarse.",

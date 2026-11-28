@@ -21,6 +21,7 @@ class CategoriasApiTestCase(unittest.TestCase):
     def tearDown(self):
         db.session.remove()
         db.drop_all()
+        db.engine.dispose()
         self.context.pop()
 
     def test_crud_y_desactivacion_logica(self):

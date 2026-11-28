@@ -38,6 +38,7 @@ class HorariosApiTestCase(unittest.TestCase):
     def tearDown(self):
         db.session.remove()
         db.drop_all()
+        db.engine.dispose()
         self.context.pop()
 
     def payload(self, start="08:00", end="16:00"):

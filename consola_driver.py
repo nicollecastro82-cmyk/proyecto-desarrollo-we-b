@@ -709,22 +709,62 @@ def driver_actualizar_pago(conexion):
 def driver_cambiar_estado_pago(conexion):
     pago_id = leer_entero("ID del pago")
     estado = leer_texto("Nuevo estado (APROBADO o RECHAZADO)").upper()
-    usuario_id = leer_entero("ID del usuario que confirma", obligatorio=False)
-    usuario_id = None if usuario_id is OMITIDO else usuario_id
-    escribir(
-        conexion,
-        """
-        UPDATE pago
-        SET estado = %s::estado_pago,
-            id_usuario_confirma = COALESCE(%s, id_usuario_confirma),
-            fecha_pago = CASE WHEN %s = 'APROBADO' THEN CURRENT_TIMESTAMP ELSE NULL END
-        WHERE id_pago = %s AND estado = 'PENDIENTE'
-        RETURNING id_pago, id_pedido, id_usuario_confirma, metodo, estado,
-                  valor, referencia_transaccion, fecha_creacion, fecha_pago
-        """,
-        (estado, usuario_id, estado, pago_id),
-        "Estado del pago actualizado.",
-    )
+    if estado not in {"APROBADO", "RECHAZADO"}:
+        print("El estado debe ser APROBADO o RECHAZADO.")
+        return
+    usuario_id = leer_entero("ID del administrador que confirma")
+    try:
+        with conexion.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT u.activo, t.descripcion AS rol
+                FROM usuario AS u
+                JOIN tipo_usuario AS t ON t.id_tipo_usuario = u.id_tipo_usuario
+                WHERE u.id_usuario = %s
+                """,
+                (usuario_id,),
+            )
+            actor = cursor.fetchone()
+            if actor is None or not actor["activo"] or actor["rol"] != "ADMINISTRADOR":
+                print("Solo un administrador activo puede confirmar pagos.")
+                conexion.rollback()
+                return
+            cursor.execute(
+                """
+                UPDATE pago
+                SET estado = %s::estado_pago,
+                    id_usuario_confirma = %s,
+                    fecha_pago = CASE WHEN %s = 'APROBADO' THEN CURRENT_TIMESTAMP ELSE NULL END
+                WHERE id_pago = %s AND estado = 'PENDIENTE'
+                RETURNING id_pago, id_pedido, id_usuario_confirma, metodo, estado,
+                          valor, referencia_transaccion, fecha_creacion, fecha_pago
+                """,
+                (estado, usuario_id, estado, pago_id),
+            )
+            payment = cursor.fetchone()
+            if payment is None:
+                print("El pago no existe o ya fue finalizado.")
+                conexion.rollback()
+                return
+            if estado == "APROBADO":
+                cursor.execute(
+                    """
+                    UPDATE mesa AS m
+                    SET estado = 'LIBRE'
+                    FROM pedido AS pe
+                    WHERE pe.id_pedido = %s
+                      AND pe.id_mesa = m.id_mesa
+                      AND pe.tipo = 'SALON'
+                      AND pe.estado = 'ENTREGADO'
+                    """,
+                    (payment["id_pedido"],),
+                )
+        conexion.commit()
+        print("Estado del pago actualizado.")
+        mostrar(payment)
+    except psycopg.Error as error:
+        conexion.rollback()
+        print(f"Error de PostgreSQL: {mensaje_error(error)}")
 
 
 def driver_eliminar_pago(conexion):
@@ -1639,10 +1679,23 @@ def driver_actualizar_estado_pedido(conexion):
                 """,
                 (pedido_id, usuario_id, nuevo_estado, observacion),
             )
-            if nuevo_estado in {"ENTREGADO", "CANCELADO"} and order["id_mesa"]:
+            if nuevo_estado == "CANCELADO" and order["id_mesa"]:
                 cursor.execute(
                     "UPDATE mesa SET estado = 'LIBRE' WHERE id_mesa = %s",
                     (order["id_mesa"],),
+                )
+            elif nuevo_estado == "ENTREGADO" and order["id_mesa"]:
+                cursor.execute(
+                    """
+                    UPDATE mesa
+                    SET estado = 'LIBRE'
+                    WHERE id_mesa = %s
+                      AND EXISTS (
+                        SELECT 1 FROM pago
+                        WHERE id_pedido = %s AND estado = 'APROBADO'
+                      )
+                    """,
+                    (order["id_mesa"], pedido_id),
                 )
         conexion.commit()
         print("Estado del pedido actualizado e historial registrado.")

@@ -24,6 +24,7 @@ from order_rules import (
     EDITABLE_ORDER_STATES,
     KITCHEN_ROLES,
     ORDER_TRANSITIONS,
+    salon_table_can_be_released,
 )
 from producto import Producto
 from security import current_role, current_user
@@ -47,8 +48,13 @@ def parse_enum(value, enum_class, field):
         ) from error
 
 
-def find_order_or_404(order_id):
-    order = db.session.get(Pedido, order_id)
+def find_order_or_404(order_id, lock=False):
+    if lock:
+        order = db.session.scalar(
+            db.select(Pedido).where(Pedido.id_pedido == order_id).with_for_update()
+        )
+    else:
+        order = db.session.get(Pedido, order_id)
     if order is None:
         raise ApiError("Pedido no encontrado.", 404, "ORDER_NOT_FOUND")
     return order
@@ -98,9 +104,14 @@ def validate_user(user_id, roles=None, field="id_usuario"):
     return user
 
 
-def validate_table(table_id):
+def validate_table(table_id, lock=False):
     table_id = positive_int(table_id, "id_mesa")
-    table = db.session.get(Mesa, table_id)
+    if lock:
+        table = db.session.scalar(
+            db.select(Mesa).where(Mesa.id_mesa == table_id).with_for_update()
+        )
+    else:
+        table = db.session.get(Mesa, table_id)
     if table is None:
         raise ApiError("Mesa no encontrada.", 404, "TABLE_NOT_FOUND")
     return table
@@ -126,6 +137,67 @@ def validate_positive_quantity(value):
             "La cantidad debe ser un entero positivo.", 400, "VALIDATION_ERROR"
         )
     return value
+
+
+def parse_order_details(value):
+    """Valida el carrito completo antes de crear el pedido."""
+
+    if value is None:
+        return None
+    if not isinstance(value, list) or not value:
+        raise ApiError(
+            "El pedido completo requiere al menos un producto.",
+            400,
+            "ORDER_DETAILS_REQUIRED",
+        )
+    if len(value) > 100:
+        raise ApiError(
+            "Un pedido no puede contener más de 100 productos distintos.",
+            400,
+            "ORDER_TOO_MANY_PRODUCTS",
+        )
+
+    parsed = []
+    seen_products = set()
+    allowed_fields = {"id_producto", "cantidad", "comentarios"}
+    for index, item in enumerate(value, start=1):
+        if not isinstance(item, dict):
+            raise ApiError(
+                f"El producto {index} del pedido no es válido.",
+                400,
+                "INVALID_ORDER_DETAIL",
+            )
+        unknown = set(item) - allowed_fields
+        if unknown:
+            raise ApiError(
+                f"El producto {index} contiene campos no permitidos.",
+                400,
+                "UNKNOWN_FIELDS",
+                {"campos": sorted(unknown)},
+            )
+        missing = {"id_producto", "cantidad"} - set(item)
+        if missing:
+            raise ApiError(
+                f"El producto {index} está incompleto.",
+                400,
+                "MISSING_FIELDS",
+                {"campos": sorted(missing)},
+            )
+        product = validate_product(item["id_producto"])
+        if product.id_producto in seen_products:
+            raise ApiError(
+                "Cada producto debe aparecer una sola vez en el pedido.",
+                409,
+                "ORDER_PRODUCT_DUPLICATE",
+                {"id_producto": product.id_producto},
+            )
+        seen_products.add(product.id_producto)
+        quantity = validate_positive_quantity(item["cantidad"])
+        comments = text_value(
+            item.get("comentarios"), "comentarios", 500, required=False
+        )
+        parsed.append((product, quantity, comments))
+    return parsed
 
 
 def ensure_order_editable(order):
@@ -170,7 +242,9 @@ def order_to_dict(order, include_details=False):
     return data
 
 
-def validate_order_associations(order_type, table_id, waiter_id, client_id):
+def validate_order_associations(
+    order_type, table_id, waiter_id, client_id, lock_table=False
+):
     table = None
     waiter = None
     client = None
@@ -182,7 +256,7 @@ def validate_order_associations(order_type, table_id, waiter_id, client_id):
                 400,
                 "SALON_ORDER_DATA_REQUIRED",
             )
-        table = validate_table(table_id)
+        table = validate_table(table_id, lock=lock_table)
         waiter = validate_user(waiter_id, {"MESERO"}, "id_mesero")
     elif table_id is not None:
         raise ApiError(
@@ -209,6 +283,7 @@ def list_orders():
     state_text = request.args.get("estado")
     type_text = request.args.get("tipo")
     table_id = request.args.get("id_mesa", type=int)
+    include_details = request.args.get("incluir_detalles", "").strip().lower() in {"1", "true", "si", "sí"}
     query = db.select(Pedido).order_by(Pedido.fecha_creacion, Pedido.id_pedido)
     actor = current_user()
     role = current_role()
@@ -227,7 +302,7 @@ def list_orders():
     if table_id:
         query = query.where(Pedido.id_mesa == table_id)
     orders = db.session.scalars(query).unique().all()
-    return jsonify({"datos": [order_to_dict(order) for order in orders]})
+    return jsonify({"datos": [order_to_dict(order, include_details) for order in orders]})
 
 
 @pedidos_bp.get("/<int:order_id>")
@@ -247,6 +322,7 @@ def create_order():
             "observaciones",
             "direccion_entrega",
             "telefono_contacto",
+            "detalles",
         },
         {"tipo"},
     )
@@ -275,7 +351,7 @@ def create_order():
         else None
     )
     table, _, _ = validate_order_associations(
-        order_type, table_id, waiter_id, client_id
+        order_type, table_id, waiter_id, client_id, lock_table=True
     )
     if table is not None and table.estado != EstadoMesa.LIBRE:
         raise ApiError("La mesa no está libre.", 409, "TABLE_NOT_AVAILABLE")
@@ -294,6 +370,7 @@ def create_order():
             422,
             "DELIVERY_DATA_NOT_ALLOWED",
         )
+    details = parse_order_details(data.get("detalles"))
 
     order = Pedido(
         id_mesa=table_id,
@@ -320,12 +397,32 @@ def create_order():
                 estado=EstadoEntrega.PENDIENTE_ASIGNACION,
             )
         )
-    db.session.commit()
+    if details is not None:
+        for product, quantity, comments in details:
+            db.session.add(
+                DetallePedido(
+                    pedido=order,
+                    producto=product,
+                    cantidad=quantity,
+                    precio_unitario=product.precio,
+                    comentarios=comments,
+                )
+            )
+        recalculate_total(order)
+    try:
+        db.session.commit()
+    except IntegrityError as error:
+        db.session.rollback()
+        raise ApiError(
+            "No fue posible registrar el pedido completo.",
+            409,
+            "ORDER_CREATION_CONFLICT",
+        ) from error
     return jsonify({"datos": order_to_dict(order, True)}), 201
 
 
 def update_order_data(order_id):
-    order = ensure_order_access(find_order_or_404(order_id), write=True)
+    order = ensure_order_access(find_order_or_404(order_id, lock=True), write=True)
     ensure_order_editable(order)
     data = json_body({"id_mesa", "id_mesero", "id_cliente", "observaciones"})
     if not data:
@@ -359,7 +456,7 @@ def update_order_data(order_id):
         client_id = positive_int(data["id_cliente"], "id_cliente")
 
     new_table, _, _ = validate_order_associations(
-        order.tipo, table_id, waiter_id, client_id
+        order.tipo, table_id, waiter_id, client_id, lock_table=True
     )
     if new_table is not None and new_table.id_mesa != order.id_mesa:
         if new_table.estado != EstadoMesa.LIBRE:
@@ -394,7 +491,7 @@ def list_order_details(order_id):
 
 @pedidos_bp.post("/<int:order_id>/detalles")
 def create_order_detail(order_id):
-    order = ensure_order_access(find_order_or_404(order_id), write=True)
+    order = ensure_order_access(find_order_or_404(order_id, lock=True), write=True)
     ensure_order_editable(order)
     data = json_body(
         {"id_producto", "cantidad", "comentarios"}, {"id_producto", "cantidad"}
@@ -435,7 +532,7 @@ def create_order_detail(order_id):
 
 
 def update_order_detail(order_id, detail_id, partial):
-    order = ensure_order_access(find_order_or_404(order_id), write=True)
+    order = ensure_order_access(find_order_or_404(order_id, lock=True), write=True)
     ensure_order_editable(order)
     detail = find_detail_or_404(order_id, detail_id)
     required = set() if partial else {"cantidad"}
@@ -465,7 +562,7 @@ def patch_order_detail(order_id, detail_id):
 
 @pedidos_bp.delete("/<int:order_id>/detalles/<int:detail_id>")
 def delete_order_detail(order_id, detail_id):
-    order = ensure_order_access(find_order_or_404(order_id), write=True)
+    order = ensure_order_access(find_order_or_404(order_id, lock=True), write=True)
     ensure_order_editable(order)
     detail = find_detail_or_404(order_id, detail_id)
     db.session.delete(detail)
@@ -542,13 +639,15 @@ def apply_state_change(order, new_state, user, observation=None):
     order.estado = new_state
     order.fecha_ultima_actualizacion = datetime.now()
     add_history(order, new_state, user.id_usuario, observation)
-    if new_state in {EstadoPedido.ENTREGADO, EstadoPedido.CANCELADO} and order.mesa:
+    if new_state == EstadoPedido.CANCELADO and order.mesa:
+        order.mesa.estado = EstadoMesa.LIBRE
+    elif order.mesa and salon_table_can_be_released(order):
         order.mesa.estado = EstadoMesa.LIBRE
 
 
 @pedidos_bp.patch("/<int:order_id>/estado")
 def change_order_status(order_id):
-    order = ensure_order_access(find_order_or_404(order_id), write=True)
+    order = ensure_order_access(find_order_or_404(order_id, lock=True), write=True)
     data = json_body(
         {"estado", "id_usuario_cambio", "observacion"},
         {"estado", "id_usuario_cambio"},
@@ -565,7 +664,7 @@ def change_order_status(order_id):
 
 @pedidos_bp.delete("/<int:order_id>")
 def cancel_order(order_id):
-    order = ensure_order_access(find_order_or_404(order_id), write=True)
+    order = ensure_order_access(find_order_or_404(order_id, lock=True), write=True)
     data = json_body(
         {"id_usuario_cambio", "observacion"},
         {"id_usuario_cambio", "observacion"},
@@ -579,7 +678,7 @@ def cancel_order(order_id):
 
 @pedidos_bp.patch("/<int:order_id>/domiciliario")
 def assign_courier(order_id):
-    order = find_order_or_404(order_id)
+    order = find_order_or_404(order_id, lock=True)
     if order.tipo != TipoPedido.DOMICILIO:
         raise ApiError(
             "Solo los pedidos DOMICILIO pueden asignarse.",

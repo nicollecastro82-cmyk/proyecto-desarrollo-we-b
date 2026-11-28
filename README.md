@@ -46,6 +46,37 @@ PostgreSQL; también incluye una consola independiente con el driver `psycopg`.
 Los nombres proceden de `functionalities.py`, que funciona como catálogo único
 para impedir diferencias entre Driver, ORM y Postman.
 
+## Flujos web conectados por rol
+
+La interfaz conserva las 15 funcionalidades académicas, pero ya no obliga a
+trabajar como si fueran formularios aislados:
+
+- Cliente: consulta el menú por categorías, arma un carrito con varios
+  productos, confirma un único pedido a domicilio y abre sus propios pedidos e
+  historial sin escribir identificadores.
+- Mesero: selecciona una mesa libre, registra el pedido multiproducto con su
+  identidad de sesión y entrega únicamente sus pedidos de salón cuando Cocina
+  los deja `LISTO`. El Mesero asignado o el Administrador pueden marcarlo
+  `ENTREGADO`, pero la mesa permanece `OCUPADA` hasta que un Administrador
+  aprueba el pago del pedido.
+- Cocina: trabaja directamente sobre las tarjetas de la cola. Solo puede pasar
+  `PENDIENTE → EN_PREPARACION → LISTO`; no dispone de una acción para entregar.
+- Domiciliario: visualiza solo sus entregas y usa acciones explícitas para
+  recoger, iniciar el recorrido, confirmar la entrega o registrar una
+  incidencia.
+- Administrador: conserva los CRUD, usa selectores legibles para empleados,
+  pedidos y domiciliarios, y confirma expresamente pagos y asignaciones.
+
+El alta de un pedido y todos los elementos del carrito se ejecuta en una sola
+transacción en `POST /api/pedidos`. Si un producto no existe, está inactivo, no
+está disponible o tiene una cantidad inválida, se revierte la operación completa
+y no queda un pedido vacío ni una mesa ocupada. Los endpoints separados de
+detalle continúan disponibles para la funcionalidad 10 y para compatibilidad.
+
+Cada dashboard consulta únicamente servicios permitidos para el rol. El texto
+“PostgreSQL conectado” depende de una respuesta satisfactoria de `/api/salud` y
+no de una consulta administrativa que pueda devolver `403`.
+
 ## Correspondencia 1 a 1
 
 | N.º | Funcionalidad | Menú Driver | Menú ORM | Carpeta Postman | Endpoints asociados | Estado de pruebas |
@@ -267,7 +298,8 @@ GET                      /api/cocina/pedidos?estado=PENDIENTE
 ```
 
 Un pedido `SALON` exige una mesa libre y un usuario `MESERO`; al crearlo ocupa la
-mesa y al entregarlo o cancelarlo la libera. Un pedido `DOMICILIO` exige un cliente,
+mesa y, si se cancela, la libera. Después de la entrega en mesa solo se libera
+cuando el pago queda `APROBADO` por un Administrador. Un pedido `DOMICILIO` exige un cliente,
 dirección y teléfono, y crea sus datos de Entrega en la misma transacción.
 
 Solo se agregan productos activos y disponibles. La cantidad debe ser positiva y el
@@ -411,8 +443,8 @@ Remove-Item Env:\POLIRESTAURANTE_DEMO_PASSWORD
 
 Verificación final realizada el 14 de noviembre de 2026:
 
-- 51 de 51 pruebas Python unitarias y de integración aisladas aprobadas.
-- 4 de 4 pruebas del frontend JavaScript aprobadas y todos los módulos superaron
+- 64 de 64 pruebas Python unitarias y de integración aisladas aprobadas.
+- 7 de 7 pruebas del frontend JavaScript aprobadas y todos los módulos superaron
   la comprobación de sintaxis de Node.js.
 - 11 de 11 tablas oficiales, claves foráneas y trigger de total verificados.
 - 15 de 15 funcionalidades Driver aprobadas con `psycopg`; la transacción se

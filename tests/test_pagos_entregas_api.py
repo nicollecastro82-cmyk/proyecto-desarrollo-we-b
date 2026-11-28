@@ -36,9 +36,16 @@ class PagosEntregasApiTestCase(unittest.TestCase):
                     estado=EstadoPedido.LISTO,
                     valor_total="10000.00",
                 ),
+                Pedido(
+                    id_pedido=4,
+                    tipo=TipoPedido.DOMICILIO,
+                    estado=EstadoPedido.PENDIENTE,
+                    valor_total="18000.00",
+                ),
             ]
         )
-        self.confirmer = self.create_user("MESERO", "mesero")
+        self.confirmer = self.create_user("ADMINISTRADOR", "administrador_pagos")
+        self.non_admin_confirmer = self.create_user("MESERO", "mesero")
         self.courier = self.create_user("DOMICILIARIO", "domiciliario")
         db.session.commit()
         self.client = self.app.test_client()
@@ -61,6 +68,7 @@ class PagosEntregasApiTestCase(unittest.TestCase):
     def tearDown(self):
         db.session.remove()
         db.drop_all()
+        db.engine.dispose()
         self.context.pop()
 
     def test_crud_pago_y_aprobacion(self):
@@ -103,6 +111,24 @@ class PagosEntregasApiTestCase(unittest.TestCase):
         self.assertEqual(invalid.status_code, 400)
         self.assertEqual(not_finite.status_code, 400)
 
+    def test_solo_un_administrador_puede_confirmar_el_pago(self):
+        created = self.client.post(
+            "/api/pagos", json={"id_pedido": 1, "metodo": "EFECTIVO", "valor": 25000}
+        )
+        payment_id = created.get_json()["datos"]["id_pago"]
+        denied = self.client.patch(
+            f"/api/pagos/{payment_id}/estado",
+            json={
+                "estado": "APROBADO",
+                "id_usuario_confirma": self.non_admin_confirmer.id_usuario,
+            },
+        )
+        self.assertEqual(denied.status_code, 422)
+        self.assertEqual(
+            denied.get_json()["error"]["codigo"],
+            "USER_CANNOT_CONFIRM_PAYMENT",
+        )
+
     def test_crud_entrega_y_flujo_de_estados(self):
         created = self.client.post(
             "/api/entregas",
@@ -142,6 +168,19 @@ class PagosEntregasApiTestCase(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 422)
         self.assertEqual(response.get_json()["error"]["codigo"], "ORDER_IS_NOT_DELIVERY")
+
+    def test_no_asigna_domiciliario_antes_de_que_el_pedido_este_listo(self):
+        response = self.client.post(
+            "/api/entregas",
+            json={
+                "id_pedido": 4,
+                "id_domiciliario": self.courier.id_usuario,
+                "direccion_entrega": "Calle Demo 40 # 10-20",
+                "telefono_contacto": "3000000040",
+            },
+        )
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.get_json()["error"]["codigo"], "ORDER_NOT_READY")
 
     def test_rechaza_pago_para_pedido_inexistente(self):
         response = self.client.post(

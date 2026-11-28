@@ -26,6 +26,7 @@ class ConsolaYinaTestCase(unittest.TestCase):
         consola.cliente_api = self.cliente_anterior
         db.session.remove()
         db.drop_all()
+        db.engine.dispose()
         self.context.pop()
 
     def test_titulo_no_muestra_lineas_de_decoracion(self):

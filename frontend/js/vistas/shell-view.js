@@ -123,17 +123,47 @@ export class ShellView {
     status.lastChild.textContent = online ? " PostgreSQL conectado" : " PostgreSQL sin conexión";
   }
 
-  renderDashboard(data, availableModules) {
-    const [categories, products, tables, users, orders, payments, deliveries] = data;
-    const metrics = [
-      ["Categorías activas", categories?.filter((item) => item.activo).length],
-      ["Productos disponibles", products?.filter((item) => item.disponible).length],
-      ["Mesas libres", tables?.filter((item) => item.estado === "LIBRE").length],
-      ["Usuarios activos", users?.filter((item) => item.activo).length],
-      ["Pedidos pendientes", orders?.filter((item) => item.estado === "PENDIENTE").length],
-      ["Pagos registrados", payments?.length],
-      ["Entregas en curso", deliveries?.filter((item) => item.estado !== "ENTREGADA").length],
-    ].filter(([, value]) => Number.isFinite(value));
+  renderDashboard(result, availableModules) {
+    const { role, data } = result;
+    const categories = data.categories || [];
+    const products = data.products || [];
+    const tables = data.tables || [];
+    const users = data.users || [];
+    const orders = data.orders || [];
+    const payments = data.payments || [];
+    const deliveries = data.deliveries || [];
+    const count = (items, state) => items.filter((item) => item.estado === state).length;
+    const metricsByRole = {
+      ADMINISTRADOR: [
+        ["Categorías activas", categories.filter((item) => item.activo).length],
+        ["Productos disponibles", products.filter((item) => item.disponible && item.activo !== false).length],
+        ["Mesas libres", count(tables, "LIBRE")],
+        ["Usuarios activos", users.filter((item) => item.activo).length],
+        ["Pedidos pendientes", count(orders, "PENDIENTE")],
+        ["Pagos pendientes", count(payments, "PENDIENTE")],
+        ["Entregas en curso", deliveries.filter((item) => !["ENTREGADA"].includes(item.estado)).length],
+      ],
+      MESERO: [
+        ["Mesas libres", count(tables, "LIBRE")], ["Mesas ocupadas", count(tables, "OCUPADA")],
+        ["Mis pedidos pendientes", count(orders, "PENDIENTE")], ["En preparación", count(orders, "EN_PREPARACION")],
+        ["Listos para mesa", count(orders, "LISTO")],
+      ],
+      COCINA: [
+        ["Pendientes por iniciar", count(orders, "PENDIENTE")], ["En preparación", count(orders, "EN_PREPARACION")],
+        ["Listos para despacho", count(orders, "LISTO")], ["Pedidos visibles", orders.length],
+      ],
+      DOMICILIARIO: [
+        ["Asignadas", count(deliveries, "ASIGNADA")], ["Recogidas", count(deliveries, "RECOGIDA")],
+        ["En camino", count(deliveries, "EN_CAMINO")], ["Finalizadas", count(deliveries, "ENTREGADA")],
+      ],
+      CLIENTE: [
+        ["Productos disponibles", products.filter((item) => item.disponible && item.activo !== false).length],
+        ["Mis pedidos pendientes", count(orders, "PENDIENTE")],
+        ["Pedidos activos", orders.filter((item) => !["ENTREGADO", "CANCELADO"].includes(item.estado)).length],
+        ["Pedidos entregados", count(orders, "ENTREGADO")],
+      ],
+    };
+    const metrics = metricsByRole[role] || [];
     const metricGrid = document.querySelector("#metric-grid");
     clear(metricGrid);
     metrics.forEach(([label, value]) => metricGrid.append(element("article", { className: "metric-card" }, [
@@ -144,7 +174,12 @@ export class ShellView {
 
     const recent = document.querySelector("#recent-orders");
     clear(recent);
-    (orders || []).slice(-5).reverse().forEach((order) => recent.append(element("div", { className: "compact-list__item" }, [
+    document.querySelector("#dashboard-activity-title").textContent = role === "DOMICILIARIO" ? "Mis entregas recientes" : role === "CLIENTE" ? "Mis pedidos recientes" : role === "COCINA" ? "Cola de preparación" : "Pedidos recientes";
+    if (role === "DOMICILIARIO") deliveries.slice(-5).reverse().forEach((delivery) => recent.append(element("div", { className: "compact-list__item" }, [
+      element("div", {}, [element("strong", { text: `Entrega #${delivery.id_entrega}` }), element("span", { text: `Pedido #${delivery.id_pedido} · ${delivery.direccion_entrega}` })]),
+      element("span", { className: `badge badge--${statusTone(delivery.estado)}`, text: delivery.estado }),
+    ])));
+    else orders.slice(-5).reverse().forEach((order) => recent.append(element("div", { className: "compact-list__item" }, [
       element("div", {}, [element("strong", { text: `Pedido #${order.id_pedido}` }), element("span", { text: `${order.tipo} · ${formatValue(order.valor_total, "currency")}` })]),
       element("span", { className: `badge badge--${statusTone(order.estado)}`, text: order.estado }),
     ])));
@@ -179,6 +214,32 @@ export class ShellView {
     this.dialog.showModal();
     return new Promise((resolve) => {
       this.dialog.addEventListener("close", () => resolve(this.dialog.returnValue === "confirm"), { once: true });
+    });
+  }
+
+  promptText(title, message, label = "Observación") {
+    const textarea = element("textarea", { name: "value", attributes: { required: "", maxlength: "500", rows: "4" } });
+    const dialog = element("dialog", { className: "dialog" }, [
+      element("form", { attributes: { method: "dialog" } }, [
+        element("p", { className: "eyebrow", text: "Registro obligatorio" }),
+        element("h2", { text: title }),
+        element("p", { text: message }),
+        element("label", { className: "field" }, [element("span", { text: label }), textarea]),
+        element("div", { className: "dialog__actions" }, [
+          element("button", { className: "button button--ghost", value: "cancel", text: "Cancelar" }),
+          element("button", { className: "button button--gold", value: "confirm", text: "Guardar" }),
+        ]),
+      ]),
+    ]);
+    document.body.append(dialog);
+    dialog.showModal();
+    textarea.focus();
+    return new Promise((resolve) => {
+      dialog.addEventListener("close", () => {
+        const value = dialog.returnValue === "confirm" ? textarea.value.trim() : null;
+        dialog.remove();
+        resolve(value || null);
+      }, { once: true });
     });
   }
 }

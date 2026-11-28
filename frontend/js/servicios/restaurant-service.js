@@ -26,12 +26,37 @@ export class RestaurantService {
     return extractData(payload);
   }
 
-  async dashboard() {
-    const settled = await Promise.allSettled([
-      this.client.get("/api/categorias"), this.client.get("/productos"), this.client.get("/mesas"),
-      this.client.get("/api/usuarios"), this.client.get("/api/pedidos"), this.client.get("/api/pagos"),
-      this.client.get("/api/entregas"),
-    ]);
-    return settled.map((result) => result.status === "fulfilled" ? extractData(result.value) : null);
+  async health() {
+    return this.client.get("/api/salud");
+  }
+
+  async dashboard(role) {
+    const plans = {
+      ADMINISTRADOR: {
+        categories: ["/api/categorias", { params: { incluir_inactivas: true } }],
+        products: ["/productos", { params: { incluir_inactivos: true } }],
+        tables: ["/mesas"], users: ["/api/usuarios"], orders: ["/api/pedidos"],
+        payments: ["/api/pagos"], deliveries: ["/api/entregas"],
+      },
+      MESERO: { tables: ["/mesas"], orders: ["/api/pedidos", { params: { tipo: "SALON" } }] },
+      COCINA: { orders: ["/api/cocina/pedidos"] },
+      DOMICILIARIO: { deliveries: ["/api/entregas"] },
+      CLIENTE: { products: ["/productos"], orders: ["/api/pedidos"] },
+    };
+    const entries = Object.entries(plans[role] || {});
+    const results = await Promise.all(entries.map(async ([key, [path, options = {}]]) => {
+      try {
+        return [key, extractData(await this.client.get(path, options)), null];
+      } catch (error) {
+        return [key, [], error];
+      }
+    }));
+    const data = {};
+    const errors = [];
+    results.forEach(([key, value, error]) => {
+      data[key] = value;
+      if (error) errors.push({ key, error });
+    });
+    return { role, data, errors };
   }
 }

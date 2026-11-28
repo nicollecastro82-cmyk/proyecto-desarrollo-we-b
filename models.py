@@ -145,6 +145,7 @@ class HorarioEmpleado(db.Model):
         return {
             "id_horario": self.id_horario,
             "id_usuario": self.id_usuario,
+            "usuario": self.usuario.nombre if self.usuario else None,
             "fecha": self.fecha.isoformat(),
             "hora_inicio": self.hora_inicio.isoformat(timespec="minutes"),
             "hora_fin": self.hora_fin.isoformat(timespec="minutes"),
